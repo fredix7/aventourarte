@@ -116,7 +116,7 @@ const DISH_ALLERGEN_PROFILES: Record<string, DishAllergenProfile> = Object.fromE
     // España
     // Andalucia
     // Cádiz provincia
-    // Cádiz
+    // Cádiz Ciudad
     ['Pescaíto frito', variable(['pescado'], ['gluten', 'moluscos'])],
     ['Cazón en adobo', complete(['pescado'], ['gluten'])],
     ['Ortiguillas fritas', complete([], ['gluten'])],
@@ -335,9 +335,19 @@ const DISH_ALLERGEN_PROFILES: Record<string, DishAllergenProfile> = Object.fromE
 
 const GUIDE_DISH_ALLERGEN_OVERRIDES: Record<string, DishAllergenProfile> = {
   [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Pescaíto frito')]:
-    variable(['pescado'], ['gluten', 'moluscos']),
-  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Papas aliñás')]:
-    variable([], ['pescado', 'huevo', 'sulfitos']),
+    variable(['gluten'], ['pescado', 'moluscos', 'crustaceos', 'sulfitos']),
+  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Caballa con babetas o fideos con caballa')]:
+    complete(['gluten', 'pescado'], ['huevo', 'sulfitos']),
+  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Chicharrones especiales de Cádiz')]:
+    complete(),
+  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Panizas y huevos de fraile')]:
+    complete([], ['sulfitos']),
+  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Erizos de mar y ostiones del Carnaval')]:
+    variable([], ['moluscos']),
+  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Corrusquillos de Cádiz')]:
+    complete(['gluten', 'huevo'], ['cacahuetes', 'frutos-cascara']),
+  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Pan de Cádiz o turrón de Cádiz')]:
+    complete(['huevo', 'frutos-cascara'], ['sulfitos']),
   [guideDishKey('europa/espana/andalucia/cadiz/san-fernando', 'Pescaíto frito')]:
     variable(['pescado'], ['gluten', 'moluscos', 'sulfitos']),
   [guideDishKey('europa/espana/andalucia/cadiz/san-fernando', 'Papas aliñás')]:

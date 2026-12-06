@@ -42,6 +42,37 @@ describe('PhoneContactComponent', () => {
     expect(element.classList.contains('is-empty')).toBeTrue();
   });
 
+  for (const contacts of [
+    ['+34 956 220 834 (Gran Teatro Falla)', '+34 690 298 902 (1d3milhistorias)'],
+    ['+34 956 220 834 (Gran Teatro Falla)', '+34 690 298 902', '+34 609 034 072 (1d3milhistorias)']
+  ]) {
+    it(`renders ${contacts.length} Falla contacts as separate accessible calls without leftover telephone text`, () => {
+      fixture.componentRef.setInput('name', 'Gran Teatro Falla y Plaza del Mentidero');
+      fixture.componentRef.setInput('embedded', true);
+      fixture.componentRef.setInput('value', contacts.join(' / '));
+      fixture.detectChanges();
+      const anchors = [...element.querySelectorAll<HTMLAnchorElement>('.phone-link')];
+      expect(anchors.map(anchor => anchor.getAttribute('href'))).toEqual(
+        contacts.map(contact => 'tel:' + contact.split(' (')[0].replace(/\s/g, ''))
+      );
+      expect(element.querySelector('.embedded-heading')?.textContent).toContain('Teléfonos');
+      expect(element.querySelectorAll('.contact-text')).toHaveSize(0);
+      expect(anchors.map(anchor => anchor.querySelector('.phone-note')?.textContent ?? '')).toEqual(
+        contacts.map(contact => contact.includes(' (') ? '(' + contact.split(' (')[1] : '')
+      );
+      for (const [index, anchor] of anchors.entries()) {
+        expect(anchor.querySelector('.call-action')?.textContent).toContain('Llamar');
+        expect(anchor.getAttribute('aria-label')).toContain(contacts[index].split(' (')[0]);
+        if (contacts[index].includes('1d3milhistorias')) {
+          expect(anchor.getAttribute('aria-label')).toContain('(1d3milhistorias)');
+        }
+        expect(anchor.tabIndex).toBe(0);
+        anchor.focus();
+        expect(document.activeElement).toBe(anchor);
+      }
+    });
+  }
+
   it('renders individual WhatsApp notes with a messaging action and preserves text escaping', () => {
     fixture.componentRef.setInput('value', 'Reservas: +34 615 433 192 (WhatsApp)');
     fixture.detectChanges();

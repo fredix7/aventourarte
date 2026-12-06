@@ -52,18 +52,51 @@ describe('gastronomy allergens', () => {
 
     expect(tortillitas?.contains).toContain('crustaceos');
     expect(tortillitas?.contains).toContain('gluten');
-    expect(
-      dishAllergenProfile(
-        'Papas aliñás',
-        'europa/espana/andalucia/cadiz/cadiz'
-      )?.possible
-    ).toContain('huevo');
+    const cadizFish = dishAllergenProfile('PESCAÍTO FRITO', 'europa/espana/andalucia/cadiz/cadiz');
+    const sanFernandoFish = dishAllergenProfile('Pescaíto frito', 'europa/espana/andalucia/cadiz/san-fernando');
+    expect(classifySelectedAllergens(cadizFish, ['pescado'])).toBe('posible');
+    expect(classifySelectedAllergens(cadizFish, ['gluten'])).toBe('contiene');
+    expect(classifySelectedAllergens(sanFernandoFish, ['pescado'])).toBe('contiene');
+    expect(classifySelectedAllergens(sanFernandoFish, ['gluten'])).toBe('posible');
     expect(
       dishAllergenProfile(
         'Papas aliñás',
         'europa/espana/andalucia/cadiz/san-fernando'
       )?.possible
     ).not.toContain('huevo');
+  });
+
+  it('keeps Sanlúcar allergen labels unchanged by the Cádiz recipe revision', () => {
+    const path = 'europa/espana/andalucia/cadiz/sanlucar-de-barrameda';
+    const profileFor = (name: string) => {
+      const card = gastronomyCards.find(card => card.guidePath === path && card.dish.nombre === name);
+      expect(card).withContext(name).toBeDefined();
+      return resolveDishAllergenProfile(card!.dish, path);
+    };
+    const fish = profileFor('Pescaíto Frito');
+    expect(classifySelectedAllergens(fish, ['pescado'])).toBe('contiene');
+    expect(classifySelectedAllergens(fish, ['gluten'])).toBe('posible');
+    expect(classifySelectedAllergens(fish, ['crustaceos'])).toBe('sin-datos');
+    expect(classifySelectedAllergens(profileFor('Ortiguillas fritas'), ['gluten'])).toBe('posible');
+  });
+
+  it('keeps the approved Cádiz recipe labels when resolving its current cards', () => {
+    const path = 'europa/espana/andalucia/cadiz/cadiz';
+    const scenarios = [
+      ['Caballa con babetas o fideos con caballa', 'huevo', 'posible'],
+      ['Chicharrones especiales de Cádiz', 'gluten', 'no-identificado-en-receta'],
+      ['Panizas y huevos de fraile', 'sulfitos', 'posible'],
+      ['Erizos de mar y ostiones del Carnaval', 'moluscos', 'posible'],
+      ['Corrusquillos de Cádiz', 'huevo', 'contiene'],
+      ['Corrusquillos de Cádiz', 'cacahuetes', 'posible'],
+      ['Pan de Cádiz o turrón de Cádiz', 'sulfitos', 'posible']
+    ] as const;
+    for (const [name, allergen, label] of scenarios) {
+      const card = gastronomyCards.find(card => card.guidePath === path && card.dish.nombre === name);
+      expect(card).withContext(name).toBeDefined();
+      const profile = resolveDishAllergenProfile(card!.dish, path);
+      expect(classifySelectedAllergens(profile, [allergen])).withContext(name).toBe(label);
+    }
   });
 
   it('keeps the card ingredients and preserves registry risks for variable recipes', () => {

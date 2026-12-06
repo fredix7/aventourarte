@@ -29,6 +29,34 @@ describe('Phone contact parsing', () => {
     expect(groups[0].entries[1].number).toBe('+34 608 492 097');
   });
 
+  it('preserves all three Gran Teatro Falla contacts, including an entity name with digits', () => {
+    expect(entries('+34 956 220 834 (Gran Teatro Falla) / +34 690 298 902 / +34 609 034 072 (1d3milhistorias)'))
+      .toEqual([
+        { number: '+34 956 220 834', href: 'tel:+34956220834', note: '(Gran Teatro Falla)', channel: 'phone' },
+        { number: '+34 690 298 902', href: 'tel:+34690298902', note: '', channel: 'phone' },
+        { number: '+34 609 034 072', href: 'tel:+34609034072', note: '(1d3milhistorias)', channel: 'phone' }
+      ]);
+  });
+
+  it('preserves both labelled Gran Teatro Falla contacts without absorbing note digits', () => {
+    expect(entries('+34 956 220 834 (Gran Teatro Falla) / +34 690 298 902 (1d3milhistorias)'))
+      .toEqual([
+        { number: '+34 956 220 834', href: 'tel:+34956220834', note: '(Gran Teatro Falla)', channel: 'phone' },
+        { number: '+34 690 298 902', href: 'tel:+34690298902', note: '(1d3milhistorias)', channel: 'phone' }
+      ]);
+  });
+
+  it('keeps zero through five international contacts in order with numeric-leading notes and nested separators', () => {
+    const numbers = ['+34 956 220 834', '+44 (20) 7946 0958', '0046 40 34 44 00', '+356 2122 2010', '+39 06 6988 4676'];
+    const destinations = ['tel:+34956220834', 'tel:+442079460958', 'tel:+4640344400', 'tel:+35621222010', 'tel:+390669884676'];
+    for (let count = 0; count <= numbers.length; count++) {
+      const value = numbers.slice(0, count).map(number => number + ' (1d3milhistorias / sala 2)').join(' / ');
+      expect(links(value)).withContext(value).toEqual(destinations.slice(0, count));
+      expect(entries(value).map(entry => entry.number)).withContext(value).toEqual(numbers.slice(0, count));
+      expect(entries(value).every(entry => entry.note === '(1d3milhistorias / sala 2)')).toBeTrue();
+    }
+  });
+
   it('supports newline-separated departments and labels containing punctuation', () => {
     const groups = parsePhoneContact('Palacio Bertemati · Obispado: +34 956 338 800.\nTaquilla: +34 956 149 686');
     expect(groups.map(group => group.label)).toEqual(['Palacio Bertemati · Obispado', 'Taquilla']);

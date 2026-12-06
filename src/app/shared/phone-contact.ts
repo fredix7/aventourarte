@@ -32,7 +32,9 @@ function contactSegments(value: string): string[] {
 function phoneEntry(value: string, label: string): PhoneContactEntry {
   const explicitLabel = /^whatsapp$/iu.test(label);
   const unlinked: PhoneContactEntry = { number: value, href: null, note: '', channel: explicitLabel ? 'whatsapp' : 'phone' };
-  const match = value.match(/^((?:\+\s*)?(?:\(\d+\)|\d)[\d\t \u00a0().-]*\d\)?)(.*)$/u);
+  // Only fully numeric parentheses belong to a number, e.g. +44 (20).
+  // A note such as (1d3milhistorias) must remain intact, including its digits.
+  const match = value.match(/^((?:\+\s*)?(?:\(\d+\)|\d+)(?:[\t \u00a0.-]*(?:\(\d+\)|\d+))*)(.*)$/u);
   if (!match) return unlinked;
 
   const number = match[1].trim().replace(/[.\s]+$/u, '');
