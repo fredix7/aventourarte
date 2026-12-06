@@ -88,6 +88,29 @@ function isExported(statement: ts.VariableStatement): boolean {
   return statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword) === true;
 }
 
+// Erased syntax only: the observed product type is never resolved, loaded or executed.
+// Other modules, bindings and import forms require an explicit contract extension.
+export function readGuideTypeImports(source: ts.SourceFile): ReadonlySet<string> {
+  const bindings = new Set<string>();
+  for (const statement of source.statements.filter(ts.isImportDeclaration)) {
+    const clause = statement.importClause;
+    if (statement.modifiers?.length || statement.attributes || !clause?.isTypeOnly || clause.name
+      || !clause.namedBindings || !ts.isNamedImports(clause.namedBindings)
+      || clause.namedBindings.elements.length !== 1 || !ts.isStringLiteral(statement.moduleSpecifier)) {
+      fail('SOURCE_UNSUPPORTED');
+    }
+    const module = statement.moduleSpecifier.text;
+    const binding = clause.namedBindings.elements[0];
+    if (!/^(?:\.\.\/)+shared\/practical-info$/.test(module)
+      || path.posix.normalize(path.posix.join(path.posix.dirname(source.fileName), module))
+        !== 'src/app/shared/practical-info'
+      || binding.propertyName || binding.isTypeOnly || binding.name.text !== 'TipoReserva'
+      || bindings.has(binding.name.text)) fail('SOURCE_UNSUPPORTED');
+    bindings.add(binding.name.text);
+  }
+  return bindings;
+}
+
 export function inspectGuideExport(source: ts.SourceFile, exportName: string): {
   root: ts.ObjectLiteralExpression; guidePath: string;
 } {
@@ -98,8 +121,9 @@ export function inspectGuideExport(source: ts.SourceFile, exportName: string): {
   );
   if (matching.length === 0) fail('EXPORT_NOT_FOUND');
   if (matching.length !== 1) fail('EXPORT_AMBIGUOUS');
-  const statement = source.statements[0];
-  if (source.statements.length !== 1 || !ts.isVariableStatement(statement)
+  readGuideTypeImports(source);
+  const statement = source.statements[source.statements.length - 1];
+  if (!source.statements.slice(0, -1).every(ts.isImportDeclaration) || !ts.isVariableStatement(statement)
     || statement.modifiers?.length !== 1 || !isExported(statement)
     || (statement.declarationList.flags & ts.NodeFlags.Const) === 0
     || statement.declarationList.declarations.length !== 1) fail('SOURCE_UNSUPPORTED');
@@ -137,7 +161,7 @@ export function listFactoryGuideSourceIdentities(input: { readonly repoRoot: str
   const identities = assignments.map((assignment): SourceIdentity => {
     const sourcePath = sourcePathFromModuleSpecifier(assignment.moduleSpecifier);
     const bytes = readContainedFile(root, sourcePath, 'SOURCE_NOT_FOUND');
-    const source = parseTypeScript(decode(bytes, 'SOURCE_UNSUPPORTED'), 'guide.ts', 'SOURCE_UNSUPPORTED');
+    const source = parseTypeScript(decode(bytes, 'SOURCE_UNSUPPORTED'), sourcePath, 'SOURCE_UNSUPPORTED');
     const { guidePath } = inspectGuideExport(source, assignment.importedSymbol);
     if (seen.has(guidePath)) fail('DUPLICATE_GUIDE_PATH');
     seen.add(guidePath);

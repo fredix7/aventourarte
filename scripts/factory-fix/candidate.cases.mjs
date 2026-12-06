@@ -111,6 +111,52 @@ function unchanged(ctx, run) {
 }
 function synthetic(name, run, options) { test(`synthetic: ${name}`, () => fixture(run, options)); }
 
+const typeImport = "import type { TipoReserva } from '../shared/practical-info';\n";
+for (const eol of ['\n', '\r\n']) for (const quote of ["'", '"']) {
+  synthetic(`typed UPDATE preserves annotations, BOM, Unicode, comments and ${JSON.stringify(eol)} / ${quote}`, ctx => {
+    const before = `${quote}entradas${quote}`, after = `${quote}visita${quote}`;
+    const r = unchanged(ctx, () => build(ctx.snapshot, update(ctx.snapshot, ['info', 'tipoReserva'], 'visita')));
+    assert.equal(r.candidateText, ctx.source.replace(before, after));
+    assert.equal(r.editRecords.length, 1);
+    const edit = r.editRecords[0];
+    assert.equal(ctx.source.slice(edit.start, edit.end), before);
+    assert.equal(edit.replacement, after);
+    const ref = refAt(ctx.snapshot, 'info', 'tipoReserva');
+    assert.equal(ctx.source.slice(ref.span.start, ref.span.end),
+      `${before} /* annotation */ as const satisfies TipoReserva`);
+    const noOp = build(ctx.snapshot, update(ctx.snapshot, ['info', 'tipoReserva'], 'entradas'));
+    assert.equal(noOp.candidateText, ctx.source); assert.equal(noOp.editRecords.length, 0);
+    assert.equal(noOp.candidateHash, ctx.snapshot.sourceHash);
+  }, { source: ('\ufeff// Malm\u00f6 \ud83e\udded\n' + typeImport + guideSource(
+    `info: { tipoReserva: ${quote}entradas${quote} /* annotation */ as const satisfies TipoReserva, web: 'untouched' }`)
+    + '// end\n').replace(/\n/g, eol) });
+}
+const wrappedContainers = { fields: "empty: {} as const, info: { web: 'old' as const, extra: 1 } as const, "
+  + "values: [{ nombre: 'A' as const } as const, { nombre: 'B' } as const] as const" };
+synthetic('UPDATE inside const object preserves both annotations', ({ snapshot: s, source }) => {
+  assert.equal(build(s, update(s, ['info', 'web'], 'new')).candidateText, source.replace("'old'", "'new'"));
+}, wrappedContainers);
+synthetic('ADD inside empty const object preserves its annotation', ({ snapshot: s, source }) => {
+  assert.equal(build(s, addProperty(s, ['empty'], 'web', 'new')).candidateText,
+    source.replace('{} as const', "{web: 'new'} as const"));
+}, wrappedContainers);
+synthetic('ADD inside const array preserves existing full expressions', ({ snapshot: s, source }) => {
+  assert.equal(build(s, addElement(s, ['values'], { nombre: 'C' })).candidateText,
+    source.replace("{ nombre: 'B' } as const]", "{ nombre: 'B' } as const, { nombre: 'C' }]"));
+}, wrappedContainers);
+synthetic('REMOVE property inside const object retains parent and sibling annotations', ({ snapshot: s, source }) => {
+  assert.equal(build(s, removeProperty(s, ['info', 'extra'])).candidateText, source.replace(', extra: 1', ''));
+}, wrappedContainers);
+synthetic('REMOVE complete const array element leaves no orphaned annotation', ({ snapshot: s, source }) => {
+  assert.equal(build(s, removeElement(s, ['values', 0])).candidateText,
+    source.replace("{ nombre: 'A' as const } as const,", ''));
+}, wrappedContainers);
+synthetic('REORDER moves complete const expressions and preserves parent annotation', ({ snapshot: s, source }) => {
+  assert.equal(build(s, reorder(s, ['values'], [1, 0])).candidateText,
+    source.replace("[{ nombre: 'A' as const } as const, { nombre: 'B' } as const]",
+      "[{ nombre: 'B' } as const, { nombre: 'A' as const } as const]"));
+}, wrappedContainers);
+
 synthetic('UPDATE string', ({ snapshot: s }) => assert.equal(candidateNode(build(s, update(s, ['info', 'telefono'], 'new')), 'info', 'telefono').value, 'new'));
 synthetic('UPDATE URL', ({ snapshot: s }) => assert.equal(candidateNode(build(s, update(s, ['info', 'web'], 'https://example.test/?a=1&b=2')), 'info', 'web').value, 'https://example.test/?a=1&b=2'));
 synthetic('UPDATE concatenated value to one literal', ({ snapshot: s }) => {

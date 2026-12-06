@@ -210,6 +210,41 @@ test('editorial concatenations outside path remain opaque and resolve', () => wi
   assert.equal(resolve(repoRoot).guidePath, 'fixture/path');
 }, { source: "export const FIXTURE_GUIDE = { path: 'fixture/path', contenido: 'one\\n' + 'two', secciones: [] };" }));
 
+const typeImport = "import type { TipoReserva } from '../shared/practical-info';\n";
+test('bounded type-only import resolves without the imported file existing', () => withFixture(({ repoRoot }) => {
+  assert.equal(existsSync(path.join(repoRoot, 'src/app/shared/practical-info.ts')), false);
+  assert.equal(resolve(repoRoot).guidePath, 'fixture/path');
+}, { source: typeImport + "export const FIXTURE_GUIDE = { path: 'fixture/path', tipoReserva: 'entradas' as const satisfies TipoReserva };" }));
+
+for (const statement of [
+  "import { TipoReserva } from '../shared/practical-info';",
+  "import { type TipoReserva } from '../shared/practical-info';",
+  "import '../shared/practical-info';",
+  "import type TipoReserva from '../shared/practical-info';",
+  "import type * as TipoReserva from '../shared/practical-info';",
+  "import type { TipoReserva as Alias } from '../shared/practical-info';",
+  "import type { Other } from '../shared/practical-info';",
+  "import type { TipoReserva, Other } from '../shared/practical-info';",
+  "import type {} from '../shared/practical-info';",
+  "import type { TipoReserva } from 'package';",
+  "import type { TipoReserva } from '../../shared/practical-info';",
+  "import type { TipoReserva } from '../shared/../shared/practical-info';",
+  "import type { TipoReserva } from '../shared/practical-info.ts';",
+  "import type { TipoReserva } from '../shared/practical-info' with { type: 'json' };",
+  "import TipoReserva = require('../shared/practical-info');",
+  "export type { TipoReserva } from '../shared/practical-info';",
+  typeImport + typeImport
+]) {
+  test(`guide rejects unapproved import form: ${statement}`, () => withFixture(({ repoRoot }) =>
+    rejectsCode(() => resolve(repoRoot), 'SOURCE_UNSUPPORTED'), {
+    source: statement + "\nexport const FIXTURE_GUIDE = { path: 'fixture/path' };"
+  }));
+}
+test('type imports cannot follow the guide declaration', () => withFixture(({ repoRoot }) =>
+  rejectsCode(() => resolve(repoRoot), 'SOURCE_UNSUPPORTED'), {
+  source: "export const FIXTURE_GUIDE = { path: 'fixture/path' };\n" + typeImport
+}));
+
 for (const expression of ["(() => { throw new Error('executed'); })()", 'getPath()',
   "import('this-module-must-not-be-loaded')", 'new Dangerous()', '`fixture/${getPath()}`']) {
   test(`path expression is never executed: ${expression}`, () => withFixture(({ repoRoot }) =>

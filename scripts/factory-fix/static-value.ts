@@ -1,12 +1,21 @@
 import * as ts from 'typescript';
 import { fail } from './errors';
 import { digest, scalarFingerprint } from './fingerprint';
+import { readGuideTypeImports } from './source-identity';
 import {
   READ_LIMITS, type Discriminator, type GuideNode, type SourceSpan,
   type StaticScalar, type StructuralLocation
 } from './snapshot-contracts';
 
+// Keep public spans over the complete expression (including erased wrappers). Only
+// trusted AST-built nodes carry this narrower edit range; no snapshot schema changes.
+const valueSpans = new WeakMap<GuideNode, SourceSpan>();
+export function staticValueSpan(node: GuideNode): SourceSpan {
+  return valueSpans.get(node) ?? node.span;
+}
+
 export function readStaticGuideRoot(root: ts.ObjectLiteralExpression, source: ts.SourceFile): GuideNode {
+  const typeImports = readGuideTypeImports(source);
   let totalNodes = 0;
   let totalStringLength = 0;
   const limit = (condition: boolean): void => { if (condition) fail('SNAPSHOT_LIMIT_EXCEEDED'); };
@@ -36,6 +45,18 @@ export function readStaticGuideRoot(root: ts.ObjectLiteralExpression, source: ts
     observedIndex: number | null, contextEnd: number, depth: number): GuideNode => {
     count(depth);
     const base = { location, parentLocation, observedIndex, span: span(node, contextEnd) };
+    if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
+      const type = node.type;
+      if (!ts.isTypeReferenceNode(type) || !ts.isIdentifier(type.typeName) || type.typeArguments
+        || (ts.isAsExpression(node) ? type.typeName.text !== 'const' : !typeImports.has(type.typeName.text))) {
+        fail('STATIC_VALUE_UNSUPPORTED');
+      }
+      // Recurse through every value; wrappers cannot hide calls, spreads or other expressions.
+      const inner = read(node.expression, location, parentLocation, observedIndex, contextEnd, depth + 1);
+      const wrapped = Object.freeze({ ...inner, span: base.span });
+      valueSpans.set(wrapped, staticValueSpan(inner));
+      return wrapped;
+    }
     if (ts.isObjectLiteralExpression(node)) {
       limit(node.properties.length > READ_LIMITS.maxObjectProperties);
       const names = new Set<string>();

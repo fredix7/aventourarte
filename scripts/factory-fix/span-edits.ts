@@ -3,6 +3,7 @@ import { fail } from './errors';
 import { CANDIDATE_LIMITS, type PreparedOperation } from './operations';
 import { quoteString, serializeTree, type SerializationFormat } from './serializer';
 import { type GuideNode, type SourceSpan } from './snapshot-contracts';
+import { staticValueSpan } from './static-value';
 
 export interface TextEdit {
   readonly start: number; readonly end: number; readonly replacement: string;
@@ -38,7 +39,8 @@ function lineIndent(text: string, start: number): string {
   return prefix.match(/^[ \t]*/)?.[0] ?? '';
 }
 function localFormat(text: string, parent: GuideNode, insertionIndex: number): SerializationFormat {
-  const list = items(parent), open = parent.span.start + 1, close = parent.span.end - 1;
+  const valueSpan = staticValueSpan(parent);
+  const list = items(parent), open = valueSpan.start + 1, close = valueSpan.end - 1;
   const gaps = list.map((item, i) => text.slice(i ? list[i - 1].span.end : open, item.span.start));
   const suffix = text.slice(list.at(-1)?.span.end ?? open, close);
   const multiline = [...gaps, suffix].some(gap => /[\r\n]/.test(gap));
@@ -48,7 +50,7 @@ function localFormat(text: string, parent: GuideNode, insertionIndex: number): S
   const crlf = separators.includes('\r\n'), bareLf = /(?<!\r)\n/.test(separators);
   if (crlf && bareLf || /\r(?!\n)/.test(separators)) fail('OPERATION_UNSUPPORTED');
   const eol = crlf ? '\r\n' : '\n';
-  const indent = lineIndent(text, parent.span.start);
+  const indent = lineIndent(text, valueSpan.start);
   let unit = '  ';
   if (multiline && list.length) {
     const childIndents = list.map(item => {
@@ -72,7 +74,8 @@ function edit(prepared: PreparedOperation, start: number, end: number, replaceme
 }
 function add(text: string, prepared: PreparedOperation): readonly TextEdit[] {
   const parent = prepared.node, list = items(parent), index = prepared.insertionIndex!;
-  const open = parent.span.start + 1, close = parent.span.end - 1;
+  const valueSpan = staticValueSpan(parent);
+  const open = valueSpan.start + 1, close = valueSpan.end - 1;
   const format = localFormat(text, parent, index);
   let replacement = serializeTree(prepared.tree!, format);
   if (prepared.operation.type === 'ADD_PROPERTY') {
@@ -99,7 +102,8 @@ function remove(text: string, prepared: PreparedOperation): readonly TextEdit[] 
   const parent = prepared.parent!, list = items(parent);
   const index = list.findIndex(item => item.node === prepared.node), item = list[index];
   if (!item) fail('OPERATION_INVALID');
-  const open = parent.span.start + 1, close = parent.span.end - 1;
+  const valueSpan = staticValueSpan(parent);
+  const open = valueSpan.start + 1, close = valueSpan.end - 1;
   // Leading, trailing or internal comments are never guessed to belong to a removed member.
   if (hasComment(text.slice(item.span.fullStart, item.span.end))) fail('COMMENT_TRIVIA_AMBIGUOUS');
   trivia(text, index ? list[index - 1].span.end : open, item.span.start);
@@ -119,7 +123,7 @@ export function operationEdits(text: string, prepared: PreparedOperation): reado
   if (operation.type === 'ADD_PROPERTY' || operation.type === 'ADD_ELEMENT') return add(text, prepared);
   if (operation.type === 'REMOVE_PROPERTY' || operation.type === 'REMOVE_ELEMENT') return remove(text, prepared);
   if (operation.type === 'UPDATE_VALUE') {
-    const span = prepared.node.span, original = text.slice(span.start, span.end);
+    const span = staticValueSpan(prepared.node), original = text.slice(span.start, span.end);
     if (hasComment(original)) fail('COMMENT_TRIVIA_AMBIGUOUS');
     const quote = original.startsWith('"') ? '"' : "'";
     return [edit(prepared, span.start, span.end, serializeTree(prepared.tree!, {
@@ -127,7 +131,8 @@ export function operationEdits(text: string, prepared: PreparedOperation): reado
     }, quote), 'replace complete scalar property value')];
   }
   if (operation.type !== 'REORDER_ELEMENTS') fail('OPERATION_UNSUPPORTED');
-  const list = items(prepared.node), open = prepared.node.span.start + 1, close = prepared.node.span.end - 1;
+  const valueSpan = staticValueSpan(prepared.node);
+  const list = items(prepared.node), open = valueSpan.start + 1, close = valueSpan.end - 1;
   list.forEach((item, i) => trivia(text, i ? list[i - 1].span.end : open, item.span.start));
   trivia(text, list.at(-1)?.span.end ?? open, close);
   return Object.freeze(list.flatMap((slot, i) => {

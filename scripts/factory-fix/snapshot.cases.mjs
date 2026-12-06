@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -19,6 +20,7 @@ const { createTargetLocator, getGuideRootRef, isTargetLocator, listChildTargets,
   verifyResolvedTarget } = compiled('target-locator');
 const { READ_LIMITS, SNAPSHOT_SCHEMA_VERSION } = compiled('snapshot-contracts');
 const { isSourceIdentity } = compiled('validation');
+const { staticValueSpan } = compiled('static-value');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const catalogPath = 'src/app/shared/guide-factory-catalog.ts';
 const catalogText = readFileSync(path.join(projectRoot, catalogPath), 'utf8');
@@ -52,13 +54,13 @@ function fixtureCatalog() {
     + "import { FIXTURE_GUIDE } from '../guides/fixture.guide';" + catalogText.slice(imports.at(-1).end,
       assignment.getStart(source)) + "[[FIXTURE_GUIDE, 'generic']]" + catalogText.slice(assignment.end);
 }
-function withFixture(run, source = defaultSource) {
+function withFixture(run, source = defaultSource, options = {}) {
   const root = mkdtempSync(path.join(tempRoot, prefix)), repoRoot = path.join(root, 'repo');
-  const sourceFile = path.join(repoRoot, 'src/app/guides/fixture.guide.ts');
+  const sourceFile = path.join(repoRoot, options.sourcePath ?? 'src/app/guides/fixture.guide.ts');
   const catalogFile = path.join(repoRoot, catalogPath);
   mkdirSync(path.dirname(sourceFile), { recursive: true });
   mkdirSync(path.dirname(catalogFile), { recursive: true });
-  writeFileSync(sourceFile, source); writeFileSync(catalogFile, fixtureCatalog());
+  writeFileSync(sourceFile, source); writeFileSync(catalogFile, options.catalog ?? fixtureCatalog());
   try { return run({ root, repoRoot, sourceFile, catalogFile }); }
   finally {
     const resolved = realpathSync.native(root);
@@ -331,6 +333,84 @@ test('ordinary strings preserve Unicode, emoji, interpolation-looking text and m
   const s = snapshot(ctx); assert.equal(node(s, rootProperty(s, 'descripcion')).value, malicious);
 }));
 
+const typeImport = "import type { TipoReserva } from '../shared/practical-info';\n";
+test('recursive const wrappers preserve logical fingerprints and complete locator spans', () => withFixture(ctx => {
+  const s = snapshot(ctx), payload = rootProperty(s, 'payload');
+  assert.equal(readFileSync(ctx.sourceFile, 'utf8').slice(payload.span.start, payload.span.end),
+    "{ values: ['a' as const, -0 as const, true as const, null as const] as const } as const");
+  const values = property(s, payload, 'values');
+  listChildTargets({ snapshot: s, parentRef: values }).forEach(ref => roundtrip(s, ref));
+  assert.equal(node(s, listChildTargets({ snapshot: s, parentRef: values })[0]).value, 'a');
+  assert.ok(Object.is(node(s, listChildTargets({ snapshot: s, parentRef: values })[1]).value, -0));
+  withFixture(plain => {
+    const p = snapshot(plain);
+    assert.equal(s.root.fingerprint, p.root.fingerprint);
+    assert.notEqual(s.sourceHash, p.sourceHash); assert.notEqual(s.snapshotId, p.snapshotId);
+    rejectsCode(() => verifyResolvedTarget({ currentSnapshot: p, targetRef: payload }), 'TARGET_STALE');
+  }, guideSource("payload: { values: ['a', -0, true, null] }"));
+}, guideSource("payload: { values: ['a' as const, -0 as const, true as const, null as const] as const } as const")));
+
+test('satisfies uses only the approved imported type; inner span excludes every annotation', () => withFixture(ctx => {
+  const s = snapshot(ctx), ref = rootProperty(s, 'tipoReserva'), value = node(s, ref);
+  const source = readFileSync(ctx.sourceFile, 'utf8');
+  assert.equal(value.value, 'entradas');
+  assert.equal(source.slice(ref.span.start, ref.span.end), "'entradas' as const satisfies TipoReserva");
+  const inner = staticValueSpan(value); assert.ok(Object.isFrozen(inner));
+  assert.equal(source.slice(inner.start, inner.end), "'entradas'"); roundtrip(s, ref);
+}, typeImport + guideSource("tipoReserva: 'entradas' as const satisfies TipoReserva")));
+
+// Read the pinned product revision as bytes from Git, never import/transpile its modules.
+const developerRevision = '13a8052898d927ddcc6749245428d971d6ec0a99';
+const git = args => execFileSync('git', ['-c', `safe.directory=${projectRoot.replaceAll('\\', '/')}`, ...args], {
+  cwd: projectRoot, encoding: 'utf8', windowsHide: true,
+  maxBuffer: 8 * 1024 * 1024 });
+const developerGuides = git(['ls-tree', '-r', '--name-only', developerRevision, '--', 'src/app/guides'])
+  .trim().split(/\r?\n/).filter(file => file.endsWith('.guide.ts'));
+test('pinned developer compatibility inventory covers all 18 guide sources', () => assert.equal(developerGuides.length, 18));
+for (const sourcePath of developerGuides) {
+  test(`pinned developer static source, hashes and locators: ${sourcePath}`, () => {
+    const source = git(['show', `${developerRevision}:${sourcePath}`]);
+    const ast = ts.createSourceFile(sourcePath, source, ts.ScriptTarget.ES2022, true);
+    assert.equal(ast.parseDiagnostics.length, 0);
+    const declaration = ast.statements.find(ts.isVariableStatement).declarationList.declarations[0];
+    const exportName = declaration.name.text;
+    const guidePath = declaration.initializer.properties.find(p => p.name?.getText(ast) === 'path').initializer.text;
+    const module = '../guides/' + sourcePath.slice('src/app/guides/'.length, -3);
+    const catalog = fixtureCatalog().replaceAll('FIXTURE_GUIDE', exportName)
+      .replace('../guides/fixture.guide', module);
+    withFixture(ctx => {
+      const sourceIdentity = resolveFactoryGuideSourceIdentity({ repoRoot: ctx.repoRoot, guidePath });
+      const s = snapshot(ctx, sourceIdentity);
+      assert.equal(s.sourceHash, sha256(Buffer.from(source, 'utf8')));
+      assert.equal(s.sourceIdentity.catalogBinding.catalogHash, sha256(Buffer.from(catalog, 'utf8')));
+      assert.equal(allRefs(s).length, s.nodes.length);
+      const wrappers = s.nodes.filter(n => staticValueSpan(n) !== n.span);
+      for (const n of wrappers) {
+        const inner = staticValueSpan(n);
+        assert.ok(inner.start >= n.span.start && inner.end < n.span.end);
+        assert.equal(typeof n.value, 'string');
+        assert.equal(ts.createSourceFile('literal.ts', source.slice(inner.start, inner.end),
+          ts.ScriptTarget.ES2022, true).statements[0].expression.text, n.value);
+      }
+      if (/(?:jerez|san-fernando)\.guide\.ts$/.test(sourcePath)) {
+        assert.ok(wrappers.length > 0);
+        assert.equal(existsSync(path.join(ctx.repoRoot, 'src/app/shared/practical-info.ts')), false);
+      }
+    }, source, { sourcePath, catalog });
+  });
+}
+
+test('const wrappers count towards the unchanged recursion limit', () => withFixture(ctx =>
+  rejectsCode(() => snapshot(ctx), 'SNAPSHOT_LIMIT_EXCEEDED'),
+guideSource(`payload: 'x'${' as const'.repeat(READ_LIMITS.maxDepth + 1)}`)));
+
+for (const expression of ["'x' as TipoReserva", "'x' satisfies Unknown", "'x' satisfies string",
+  "'x' satisfies TipoReserva<string>", "'x' satisfies Types.TipoReserva", "'x' satisfies typeof TipoReserva",
+  "'x' satisfies { value: string }", "<const>'x'", "('x' as const)", "('a' as const) + 'b'"]) {
+  test(`type grammar remains bounded: ${expression}`, () => withFixture(ctx =>
+    rejectsCode(() => snapshot(ctx), 'STATIC_VALUE_UNSUPPORTED'), typeImport + guideSource(`payload: ${expression}`)));
+}
+
 for (const [name, expression] of [
   ['call', 'dangerous()'], ['constructor', 'new Dangerous()'], ['arrow', '() => process.exit()'],
   ['function', 'function () { process.exit(); }'], ['identifier', 'untrusted'],
@@ -346,8 +426,11 @@ for (const [name, expression] of [
   ['duplicate escaped property', "{ nombre: 'a', 'nom\\u0062re': 'b' }"], ['numeric property key', "{ 1: 'x' }"],
   ['unsafe unary expression', '-dangerous()'], ['parenthesized number', '(1)'], ['eval-like', "eval('process.exit()')"]
 ]) {
-  test(`static reader rejects unsupported executable/ambiguous form: ${name}`, () => withFixture(ctx =>
-    rejectsCode(() => snapshot(ctx), 'STATIC_VALUE_UNSUPPORTED'), guideSource(`payload: ${expression}`)));
+  for (const suffix of ['', ' as const', ' as const satisfies TipoReserva']) {
+    test(`static reader rejects unsupported executable/ambiguous form: ${name}${suffix}`, () => withFixture(ctx =>
+      rejectsCode(() => snapshot(ctx), 'STATIC_VALUE_UNSUPPORTED'),
+    (suffix.includes('satisfies') ? typeImport : '') + guideSource(`payload: ${expression}${suffix}`)));
+  }
 }
 test('IIFE cannot create an execution sentinel', () => withFixture(ctx => {
   const sentinel = path.join(ctx.root, 'executed.txt');
