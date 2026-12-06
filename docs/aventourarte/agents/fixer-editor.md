@@ -10,6 +10,8 @@ Este documento aprueba el contrato, no una implementación. No crea executor, sc
 
 **EL MODELO FIXER NO ESCRIBE DIRECTAMENTE EN EL REPOSITORIO.** El modelo produce un `FixPlan`; la aplicación corresponde exclusivamente a una futura frontera local confiable que debe validar la propuesta antes de persistirla. Este contrato no autoriza `apply_patch`, shell ni `workspace-write` al modelo.
 
+Las restricciones editoriales seleccionadas para el encargo deben referenciar las reglas canónicas ampliadas por 173D y la [matriz QA-003](../qa/checklist.md#active--cobertura-pública-y-responsabilidades), sin copiarlas como un segundo manual ni enviarlas todas por defecto. Aplicar [PROC-003](../workflows.md#active--revisión-incremental-y-límite-de-rondas) al lote: una propuesta no autoriza reescrituras innecesarias, investigación adicional, rondas ilimitadas ni escritura. EDIT-013, RUNTIME_NOT_ISOLATED y realExecutionEnabled=false se conservan; no se añade executor o canal operativo.
+
 ## Misión y flujo
 
 Aplicar únicamente cambios editoriales explícitamente autorizados sobre una guía existente, preservar el contenido ajeno al encargo y devolver un resultado fiel de los cambios realmente observados.

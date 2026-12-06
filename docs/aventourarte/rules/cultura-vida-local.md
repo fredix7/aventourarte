@@ -174,14 +174,24 @@ Cuando un mismo elemento tenga relación con varias secciones:
 - Si una guía histórica no cumple estas reglas, señalarla para revisión cuando entre en alcance.
 - No eliminar contenido existente fuera del alcance solicitado.
 
+## ACTIVE — Adaptación municipal e internacional
+
+Decisión EDIT-017, aprobada el 2026-12-06 mediante el paso 173D; amplía EDIT-010.
+
+La finalidad editorial, la diferenciación entre secciones y la orientación a identidad viva de EDIT-010 se aplican tanto a destinos municipales como internacionales. Adaptar el enfoque a tradiciones, oficios, artesanía, música, sociabilidad, vida cotidiana y patrimonio inmaterial relevantes, sin crear una cobertura temática obligatoria ni una segunda lista de monumentos o restaurantes.
+
+Relacionar el contexto cultural con experiencias o espacios concretos cuando aporte valor, diferenciando una práctica cultural de una actuación garantizada o una visita ya realizada. Una propuesta opcional no acredita experiencia personal. Evitar duplicar fichas completas; las referencias breves pueden explicar relaciones culturales útiles. Aplicar [proporcionalidad](estilo-editorial.md#active--profundidad-proporcional-y-lenguaje-público-transversal) y [evidencia y temporalidad](investigacion.md#active--taxonomía-temporal-y-reutilización-de-evidencias).
+
+Esta adaptación no obliga a crear una sección en todas las guías internacionales, no uniforma sus títulos y no extiende automáticamente la forma municipal `titulo` + `contenido` a sus estructuras. La estructura técnica, el número de fichas y la cobertura temática mínima siguen PENDING salvo decisiones específicas previas.
+
 ## PENDING — Decisiones aún por definir
 
 - criterios exactos para decidir cuándo usar `lugares`;
 - estructura y orden de propiedades de esas fichas excepcionales;
 - uso de títulos o subtítulos internos dentro de `contenido`;
-- extensión recomendada;
+- convenciones cuantitativas de extensión, sin imponer mínimos ni sustituir la proporcionalidad de EDIT-014;
 - cobertura temática mínima;
-- reglas específicas para guías internacionales;
-- relación exacta con secciones internacionales de «Cultura», «Tradiciones» o equivalentes;
+- estructuras y convenciones internacionales adicionales; la adaptación editorial de EDIT-017 ya es ACTIVE;
+- correspondencia técnica, títulos y obligatoriedad de secciones internacionales de «Cultura», «Tradiciones» o equivalentes;
 - criterios concretos para fotografías excepcionales;
 - uso de galerías frente a imagen individual dentro de esta sección.

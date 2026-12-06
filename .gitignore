@@ -40,3 +40,8 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Local browser artifacts and maintenance evidence
+/.playwright-mcp/
+/playwright-report/
+/maintenance-report/

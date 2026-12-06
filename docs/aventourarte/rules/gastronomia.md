@@ -109,6 +109,16 @@ La incertidumbre debe representarse en los campos y modelos apropiados o quedar 
 - Una ficha antigua que no cumpla estas reglas debe señalarse para revisión.
 - Las reglas ACTIVE deben aplicarse a contenido gastronómico nuevo y a fichas que entren explícitamente en revisión.
 
+## ACTIVE — Representatividad, variantes e impacto entre guías
+
+Decisión EDIT-016, aprobada el 2026-12-06 mediante el paso 173D; amplía EDIT-007 en destinos municipales e internacionales, sin imponer nuevos contratos de datos.
+
+Seleccionar gastronomía representativa del destino y justificar la inclusión de especialidades regionales. Explicar variantes locales o regionales relevantes, diferencias de preparación y estacionalidad sin presentar una receta como universal. No aumentar el inventario para alcanzar una cuota ni añadir especialidades sin vinculación suficiente. La taxonomía de temporada y edición se rige por [Investigación](investigacion.md#active--taxonomía-temporal-y-reutilización-de-evidencias).
+
+La relación entre especialidades y establecimientos se evalúa en [Dónde comer](donde-comer.md#active--cobertura-de-especialidades-en-establecimientos). Mantener separados receta descrita, variantes e ingredientes inciertos; conservar los estados y cautelas de EDIT-007. La revisión de perfiles o alérgenos compartidos debe comprobar efectos en otras guías y aislar las variantes revisadas mediante los mecanismos existentes cuando corresponda, sin ampliar el alcance autorizado. No resolver el caso de una guía alterando silenciosamente las demás.
+
+La representatividad y la composición requieren investigación factual; la selección y explicación requieren evaluación semántica. La comprobación de estructura o la disponibilidad de un perfil no acredita por sí sola su exactitud ni una experiencia gastronómica personal.
+
 ## PENDING — Decisiones aún por definir
 
 - Orden exacto de propiedades de una ficha gastronómica.
@@ -119,5 +129,5 @@ La incertidumbre debe representarse en los campos y modelos apropiados o quedar 
 - Criterios cuantitativos exactos para decidir cuándo un plato regional merece entrar en una guía local.
 - Ubicación técnica definitiva de los perfiles de alérgenos.
 - Posible incorporación futura de trazabilidad/fuente de la información alimentaria.
-- Tratamiento de platos con múltiples recetas tradicionales claramente diferenciadas.
-- Reglas específicas para gastronomía internacional.
+- Representación técnica de múltiples recetas tradicionales; EDIT-016 ya aprueba distinguir editorialmente sus variantes.
+- Estructuras y convenciones internacionales adicionales no resueltas por el alcance editorial de EDIT-016.

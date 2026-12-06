@@ -27,7 +27,11 @@ Consultar los documentos correspondientes al alcance del trabajo:
 - [Categorías de QA](qa/checklist.md).
 - [Matriz de workflows v1](workflows.md).
 
-La matriz v1, aprobada mediante PROC-002, distingue roles/capacidades de siete workflows y selecciona el flujo según intención, alcance y autorización. La creación requiere un futuro contrato Guide Creator; las capacidades conservan sus estados operativos propios. La política de workflows no implementa orquestación.
+La matriz v1, aprobada mediante PROC-002, distingue roles/capacidades de siete workflows y selecciona el flujo según intención, alcance y autorización. La creación tiene contrato CREATE-001 definido y no operativo; las capacidades conservan sus estados operativos propios. La política de workflows no implementa orquestación.
+
+## Consolidación editorial aprobada el 2026-12-06
+
+El paso 173D incorpora EDIT-014 a EDIT-019, RES-007, QA-003, PROC-003 y EX-002 en los documentos canónicos existentes. Consultar el [registro](decisions/decision-log.md), la [matriz de cobertura pública](qa/checklist.md#active--cobertura-pública-y-responsabilidades), los [casos de alcance específico](examples/README.md#casos-aprobados--ex-002) y la [política incremental](workflows.md#active--revisión-incremental-y-límite-de-rondas). Son reglas y contratos documentales: no implementan validadores, agentes o integraciones ni amplían estados operativos. Las estructuras técnicas y periodicidades no aprobadas siguen PENDING.
 
 ## Contexto observado
 
@@ -39,5 +43,5 @@ Los hechos recogidos en los documentos de reglas describen el estado observado e
 
 - Aspectos de estructura editorial y contratos de contenido aún pendientes según el registro de decisiones y las reglas específicas.
 - Aspectos de reglas editoriales, investigación e implementación y operación de QA que continúan PENDING en sus documentos correspondientes.
-- Referencias aprobadas y alcance de cada aprobación.
+- Referencias adicionales a los seis casos aprobados en EX-002 y gestión futura de sus evidencias.
 - Operación e integración de roles y workflows, junto a los contratos y capacidades todavía pendientes.

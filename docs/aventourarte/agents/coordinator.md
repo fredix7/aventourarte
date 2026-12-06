@@ -70,6 +70,8 @@ Conservar READ_ONLY, MODIFICATION_AUTHORIZED, MIGRATION_AUTHORIZED o CREATE_AUTH
 
 Reconocer cobertura editorial/semántica que necesite humano o capacidad futura, sin asumir una auditoría manual. Guide Creator tiene contrato CREATE-001 y sigue DEFINED / NOT YET OPERATIONAL; lifecycle destructivo y batch autónomo quedan fuera de operación v1. Clasificar un workflow no significa poder completarlo: aplicar el bloqueo de la fase dependiente, conservar avances útiles autorizados y comunicar la capacidad o decisión faltante, sin simularla.
 
+PROC-003 añade la [política incremental y límite de rondas](../workflows.md#active--revisión-incremental-y-límite-de-rondas). Coordinator delimita el lote, dependencias, cobertura y checkpoint; no realiza evaluación semántica ni investigación por esa política. Preparar solo el contexto necesario conforme a [QA-003](../qa/checklist.md#active--cobertura-pública-y-responsabilidades), resolver de nuevo identidades tras cambios y no reutilizar autorizaciones obsoletas. Su estado DEFINED / NOT YET OPERATIONAL se conserva.
+
 ## Tres alcances
 
 | Alcance | Qué representa |

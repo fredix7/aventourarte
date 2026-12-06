@@ -78,13 +78,13 @@ Este contrato no amplía `infoGeneral`. En particular, `conduccion` de Malta que
 
 ## PENDING — Decisiones aún por definir
 
-- Variantes internacionales y obligatoriedad de sus secciones fuera del contrato opcional de EDIT-012.
+- Variantes técnicas internacionales y obligatoriedad de sus secciones fuera de EDIT-012; EDIT-014 a EDIT-018 ya amplían criterios editoriales sin imponer estructuras.
 - Orden de propiedades fuera de los alcances ya aprobados, incluido el orden canónico de propiedades de zona internacional.
 - Contratos e interfaces TypeScript y relación entre datos y presentación.
 - Identificadores explícitos de sección; otros aspectos de identificadores, títulos y rutas.
 - Reglas para destinos que no sean municipios.
 - Posibles excepciones justificadas.
-- Numeración, duplicados semánticos y cronología de jornadas; correspondencia entre número textual y posición del array.
+- Convenciones técnicas de numeración y correspondencia entre jornada textual y posición del array; la coherencia geográfica y viabilidad editorial se rigen por [EDIT-015](que-visitar.md#active--interés-patrimonial-y-viabilidad-de-la-visita), y las repeticiones por [EDIT-014](estilo-editorial.md#active--profundidad-proporcional-y-lenguaje-público-transversal).
 - Estructura completa de «Consejos prácticos», número de fichas y campos obligatorios.
 - Contratos internacionales adicionales para `lugares` directos, subsecciones, alternativas y excursiones fuera del itinerario, salvo reglas ACTIVE ya existentes.
 - Obligatoriedad y estructura completa de `guiaRelacionada`, validación contra catálogo, coherencia entre nombre y `path` y cuándo una excursión debe utilizarla.

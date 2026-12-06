@@ -328,6 +328,27 @@ Debe señalarse para revisión.
 
 Solo se modificarán las guías que estén dentro del alcance explícito de la tarea.
 
+## ACTIVE — Taxonomía temporal y reutilización de evidencias
+
+Decisión RES-007, aprobada el 2026-12-06 mediante el paso 173D; amplía RES-002.
+
+Clasificar cada aparición temporal por su función y contexto, no por una palabra o un año aislados:
+
+| Clase conceptual | Tratamiento editorial |
+| --- | --- |
+| Fecha histórica | Conservar el contexto histórico acreditado; no eliminarlo porque incluya un año antiguo. |
+| Temporada o ciclo recurrente | Mantener estación, recurrencia y condiciones relevantes; no convertir un ciclo en calendario confirmado de una edición. |
+| Edición o evento concreto | Identificar su periodo y alcance; no trasladar automáticamente datos a otra edición ni dejar una función cancelada como advertencia permanente. |
+| Anuncio o evento futuro | Distinguir lo anunciado de lo ya sucedido o disponible; conservar fecha y condiciones necesarias sin garantizar ejecución. |
+| Cierre temporal, obras o restricción | Delimitar espacio y efecto, periodo conocido o condición de reapertura; no afirmar cierre de todo el conjunto ni reapertura sin evidencia. |
+| Fecha de consulta o verificación | Mantenerla en la evidencia interna; no publicarla como fecha del evento o sustituir con ella la vigencia del dato. |
+
+Las fechas operativas necesarias no se retiran por sistema. Explicar condiciones útiles para el viaje, evitando «actualmente», «vigente» o «hasta nuevo aviso» como garantía indefinida sin contexto suficiente. El vencimiento del periodo conocido obliga a reconsiderar la afirmación cuando entre en revisión, no autoriza borrado masivo ni mantenimiento automático.
+
+Reutilizar evidencia suficiente y vigente para la misma afirmación, entidad/sede, modalidad, periodo y condiciones. Conservar fuente, fecha de consulta, alcance, límites y conflictos; una URL idéntica no garantiza contenido idéntico o vigencia. Antes de reutilizar datos cambiantes, valorar anuncios posteriores, contradicciones y aplicabilidad al viaje. Si falta soporte material, pedir investigación acotada o checkpoint humano. No duplicar búsquedas ya suficientes ni convertir snippets en evidencia material.
+
+Un cambio de afirmación, fuente, condiciones, periodo o evidencia invalida las conclusiones afectadas; no obliga a investigar de nuevo hechos independientes. La política de revisión y sus dependencias se define en [Workflows](../workflows.md#active--revisión-incremental-y-límite-de-rondas). No se fijan periodicidades universales, TTL, almacenamiento, caché global ni schema de procedencia. Esos aspectos de RES-001 permanecen PENDING. La reutilización no transfiere permisos ni acredita experiencia personal.
+
 ## PENDING — Decisiones aún por definir
 
 - implementación técnica de procedencia/evidencia;

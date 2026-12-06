@@ -14,6 +14,31 @@ No existe una secuencia universal Researcher → Fixer → QA. Una revisión pue
 
 [Coordinator](agents/coordinator.md) selecciona workflow por intención, contexto, objeto, scope, autorización y materiales. No investiga, edita, realiza auditoría editorial manual ni simula capacidades inexistentes. Los contratos de [Researcher](agents/researcher.md), [Fixer/Editor](agents/fixer-editor.md), [Guide Creator](agents/guide-creator.md) y [QA Reviewer](agents/qa-reviewer.md) conservan sus límites.
 
+## ACTIVE — Revisión incremental y límite de rondas
+
+Decisión PROC-003, aprobada el 2026-12-06 mediante el paso 173D; complementa PROC-002 sin añadir workflows ni agentes.
+
+1. Delimitar lote, identidad, alcance, objetivo y contenido revisado. Relacionar conclusiones con contenido, versión de reglas, evidencia y dependencias materiales; esto es un contrato documental, no un almacén o schema nuevo.
+2. Reutilizar resultados solo si se conservan esas condiciones. Cambios en afirmaciones, reglas aplicables, evidencia, periodo, contexto de itinerario, componente o resolver compartido invalidan la cobertura afectada. Un texto idéntico no demuestra vigencia factual; aplicar [Investigación](rules/investigacion.md#active--taxonomía-temporal-y-reutilización-de-evidencias).
+3. Seleccionar fragmentos y contexto suficiente. Para repeticiones, cobertura o itinerarios, incluir inventario resumido y relaciones pertinentes; no enviar toda la guía por defecto ni declarar revisión global desde un fragmento insuficiente. No repetir investigaciones suficientes ni añadir crawler, vector store, caché global o infraestructura nueva.
+4. Resolver nuevamente identidades y locations tras cambios o reordenaciones. La reutilización de una conclusión no reutiliza recibos, permisos, manifests, nonces o precondiciones obsoletos ni permite saltar hashes actuales. Comparar bytes brutos y normalizaciones por separado conforme a la [checklist](qa/checklist.md#active--cobertura-pública-y-responsabilidades).
+5. Aplicar un máximo inicial de **dos rondas semánticas automáticas por lote**: revisión y comprobación de correcciones. Una comprobación posterior solo cubre los cambios y dependencias afectados. Después, checkpoint humano; no reiniciar contadores, renombrar o subdividir artificialmente el mismo lote para eludir el límite. Bloqueos factuales, contradicciones o ampliaciones materiales pueden requerir el checkpoint antes. Una continuación necesita decisión humana explícita sobre alcance y límite; no habilita iteraciones ilimitadas.
+6. Separar hallazgos, evidencia, autorización de modificación, candidate, QA y publicación. Una corrección requiere el contrato aplicable y autorización; ningún resultado semántico habilita escritura, cierre del inventario personal, publicación o acceso externo.
+
+Esta política no acredita una capacidad semántica disponible ni asigna esa evaluación a Coordinator o QA Reviewer. Si falta capacidad, informar cobertura parcial o CAPABILITY_UNAVAILABLE y conservar avances autorizados, sin simular rondas. Los límites existentes de contexto, salida, tiempo, operaciones y presupuestos siguen siendo restricciones independientes; esta decisión no convierte presupuestos simulados en permiso económico. No depende obligatoriamente de una suscripción externa: cualquier colaboración humana o asistente externo requiere entradas/entregables estructurados y validación Factory; no se presupone API o integración.
+
+Permanecen RUNTIME_NOT_ISOLATED, realExecutionEnabled=false y todos los gates de AVA-76, comerciales y de seguridad. No se habilita runtime, nativeReviews, inferencia real, writer, readiness, leases ni host experimental por esta política documental.
+
+## ACTIVE — Conservación mínima de artefactos
+
+PROC-004, aprobado en 173D-L3 el 2026-12-06, establece la conservación al cerrar cada tarea. Mantener el entregable final, alcance y versión de origen, fragmentos materiales mínimos, sus condiciones y límites, y hashes que permitan cotejarlo. Las [evidencias portables](examples/README.md#evidencias-portables-y-procedencia) ilustran cómo conservar justificación sin incorporar informes completos, capturas o logs a Git. Revisar secretos, configuración privada y datos personales innecesarios antes de incorporar evidencia; no publicar su contenido por el mero hecho de estar en un archivo de trabajo.
+
+Separar entregables y evidencia necesaria de compilaciones, snapshots, intentos y salidas reproducibles. Conservar capturas o logs cuando sostengan una afirmación visual, un resultado material o una incidencia relevante, no por acumulación. Un enlace alcanzable no hace imprescindible todo su grafo. Usar un conjunto por tarea con índice y manifiesto; reutilizar evidencia aplicable sin duplicarla por defecto.
+
+Antes de retirar originales locales: verificar archivo permanente fuera del repositorio y de Temp, rutas relativas, cantidades y hashes; resolver referencias documentales mediante extractos portables; inspeccionar dependencias activas de código, pruebas e instrucciones. Retirar solo los archivos identificados y respaldados que ya no sean necesarios. Mantener el archivo externo y registrar qué se retira, qué se retiene y por qué; no usar git clean ni borrados amplios. Las exclusiones específicas de artefactos no son copia de seguridad ni autorización de retirada.
+
+Una dependencia activa se conserva aunque el archivo parezca un residuo. En particular, el wrapper offline de AVA-76 mantiene `maintenance-report/production.json` como entrada protegida para su SHA-256; esta limpieza no autoriza eliminarlo, sustituirlo ni modificar el wrapper. La revisión de contenido privado se registra sin volcarlo. No fijar todavía plazos universales, automatización de limpieza, almacenamiento técnico de provenance ni nuevas capacidades. Mantener los gates, la autorización de cambios y la separación de publicación existentes.
+
 ## Taxonomía principal y submodos
 
 Se aprueban exactamente siete workflows principales:

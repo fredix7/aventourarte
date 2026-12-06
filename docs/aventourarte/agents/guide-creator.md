@@ -10,6 +10,8 @@ Este documento aprueba exclusivamente el contrato. No implementa Creator, execut
 
 **EL MODELO GUIDE CREATOR NO ESCRIBE DIRECTAMENTE EN EL REPOSITORIO.** Produce un CreationPlan; solo el futuro executor confiable podrá aplicar una propuesta validada. El contrato no concede apply_patch, shell de escritura ni workspace-write al modelo.
 
+La selección editorial del CreationPlan debe aplicar las reglas canónicas ampliadas por 173D y declarar cobertura conforme a [QA-003](../qa/checklist.md#active--cobertura-pública-y-responsabilidades). Las rondas semánticas del lote se rigen por [PROC-003](../workflows.md#active--revisión-incremental-y-límite-de-rondas); no cambian el manifiesto CREATE ni la integración atómica. No se crean schemas, artefactos, executor o runtime, ni se declara Creator operativo.
+
 ## Misión, autoridad y flujo
 
 Materializar una guía nueva autorizada e integrar su nueva identidad en las conexiones técnicas necesarias. Puede partir de research/materiales o de CREATE_FROM_USER_DRAFT; la selección y redacción permanecen dentro del encargo.

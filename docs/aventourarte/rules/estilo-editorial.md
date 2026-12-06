@@ -197,10 +197,24 @@ Si un agente detecta cualquiera de los siguientes casos, debe señalarlo como pr
 
 No debe conservarlo únicamente porque ya estuviera publicado en una guía antigua. Tampoco debe modificar masivamente guías fuera del alcance de la tarea.
 
+## ACTIVE — Profundidad proporcional y lenguaje público transversal
+
+Decisión EDIT-014, aprobada el 2026-12-06 mediante el paso 173D; amplía EDIT-009.
+
+La voz editorial se aplica a todos los textos que recibe el viajero, incluidos nombres, títulos, contenido general, datos prácticos, secundarios, etiquetas, textos accesibles y mensajes fijos o derivados de componentes. La [matriz de cobertura QA](../qa/checklist.md#active--cobertura-pública-y-responsabilidades) delimita su revisión; la existencia de una regla no implica que el código la compruebe.
+
+Explicar con lenguaje común los tecnicismos necesarios para comprender el destino. Evitar términos técnicos innecesarios, instrucciones al mantenedor, referencias a la extensión de la guía y reformulaciones que no aporten información. Una coincidencia de palabras no basta para condenar un texto: interpretar su función y contexto. La variabilidad real útil para el viaje puede explicarse; el estado interno de investigación no se publica.
+
+La profundidad debe guardar proporción con la importancia turística y patrimonial, la complejidad y la decisión que debe tomar el viajero. Un lugar principal puede necesitar contexto y elementos que observar; una parada breve puede resolverse con menos texto. No fijar mínimos de palabras o párrafos, alargar por cuota, ni recortar información útil solo para igualar longitudes. Cada pasaje debe aportar una función concreta de las ya definidas en EDIT-009.
+
+Evitar repetir datos sin función y multiplicar consejos intercambiables como «consulta antes de ir». Mantener las cautelas específicas necesarias y las referencias breves útiles entre secciones. Una repetición detectada es candidata a revisión semántica, no permiso automático de borrado. Conservar formulaciones ya correctas; una revisión no exige reescribir todo el texto.
+
+Los [ejemplos aprobados](../examples/README.md) ilustran únicamente aspectos delimitados. Las fechas y la reutilización factual se rigen por [Investigación](investigacion.md#active--taxonomía-temporal-y-reutilización-de-evidencias).
+
 ## PENDING — Decisiones aún por definir
 
-- Extensión estándar de cada tipo de descripción.
-- Número recomendado de párrafos.
+- Métricas exactas de extensión por tipo, si llegaran a justificarse; EDIT-014 ya aprueba proporcionalidad sin mínimos arbitrarios.
+- Convenciones cuantitativas de párrafos; no constituyen requisitos actuales.
 - Reglas completas de capitalización.
 - Reglas completas de puntuación.
 - Convenciones adicionales de emojis.
@@ -208,5 +222,5 @@ No debe conservarlo únicamente porque ya estuviera publicado en una guía antig
 - Tratamiento editorial concreto de citas históricas.
 - Terminología para nombres oficiales frente a nombres populares.
 - Trazabilidad interna de experiencia propia.
-- Tratamiento preciso de información factual cambiante.
-- Variantes estilísticas para guías internacionales.
+- Detalles técnicos y periodicidades de mantenimiento de información cambiante no resueltos por RES-007.
+- Convenciones estilísticas internacionales adicionales; la voz y proporcionalidad transversales de EDIT-014 ya son ACTIVE.

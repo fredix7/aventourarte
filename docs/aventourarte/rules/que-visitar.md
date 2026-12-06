@@ -141,12 +141,22 @@ Quedan fuera de la validación estructural automática y corresponden a revisió
 
 Esta decisión no diseña ni implementa el validador.
 
+## ACTIVE — Interés patrimonial y viabilidad de la visita
+
+Decisión EDIT-015, aprobada el 2026-12-06 mediante el paso 173D; amplía el contenido editorial de EDIT-005 y EDIT-012 sin extender sus estructuras técnicas.
+
+En destinos municipales e internacionales, explicar el interés del lugar con contexto histórico, arquitectura, patrimonio, elementos que merece observar y curiosidades acreditadas cuando sean relevantes. Justificar las recomendaciones destacadas con rasgos concretos; no inventar singularidades ni exigir que cada ficha contenga todos esos temas. Aplicar la [profundidad proporcional](estilo-editorial.md#active--profundidad-proporcional-y-lenguaje-público-transversal).
+
+Diferenciar contemplación exterior, visita interior y espacios individuales de un conjunto: existir o ser visible no implica ser visitable. No atribuir a todo un recinto la entrada, horario, gratuidad o cierre de uno de sus espacios. Los datos se contrastan con [Investigación](investigacion.md#active--taxonomía-temporal-y-reutilización-de-evidencias) y las condiciones prácticas se rigen por [Mapas, web y reservas](maps-web-reservas.md#active--canales-condiciones-y-oportunidades-de-visita).
+
+Cuando exista itinerario, evaluar coherencia geográfica, desplazamientos, horarios compatibles, tiempo de visita y margen realista. Explicitar alternativas, excursiones y condicionantes relevantes; no sumar como obligatorias todas las opciones. No presuponer realizadas visitas opcionales ni asegurar acceso por el mero orden del recorrido. La flexibilidad de EDIT-012 se conserva: no imponer días consecutivos, jornadas de 24 horas o un ritmo único. La estructura se valida de forma determinista; la viabilidad requiere contexto semántico y evidencia factual, con checkpoint humano si falta información material.
+
 ## PENDING — Decisiones aún por definir
 
 - Criterios exactos para usar `subsecciones`.
 - Rutas temáticas y rutas alternativas.
 - Aspectos de itinerarios y zonas fuera del contrato mínimo internacional de EDIT-012; itinerarios municipales.
-- Numeración, duplicados semánticos, cronología y correspondencia entre número textual de jornada y posición del array.
+- Numeración técnica y correspondencia entre jornada textual y posición del array; EDIT-015 ya establece coherencia geográfica y viabilidad editorial.
 - Reglas específicas de subsecciones internacionales, alternativas y excursiones fuera del itinerario, salvo reglas ACTIVE ya existentes. La subsección paralela de Copenhague no se convierte en una estructura general permitida u obligatoria.
 - Obligatoriedad y estructura completa de `guiaRelacionada`, validación contra catálogo, coherencia entre nombre y `path` y cuándo una excursión debe utilizarla.
 - `duracion`.
@@ -157,4 +167,4 @@ Esta decisión no diseña ni implementa el validador.
 - Obligatoriedad exacta de horario y precio según el tipo de lugar.
 - Formato estándar de horario y precio.
 - Casos de acceso libre, visitas concertadas o apertura irregular.
-- Reglas específicas para guías internacionales fuera del contrato mínimo de EDIT-012, incluido el contrato adicional de `lugares` directos y el orden canónico de propiedades de zona.
+- Estructuras técnicas internacionales fuera del contrato mínimo de EDIT-012, incluido `lugares` directos y orden canónico de propiedades de zona; los criterios editoriales transversales de EDIT-015 no fijan esas estructuras.

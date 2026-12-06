@@ -63,6 +63,18 @@ Decisión [EDIT-006](../decisions/decision-log.md), vigente desde el 2026-10-05.
 - No realizar migraciones masivas de imágenes únicamente para ajustarlas a estas reglas.
 - Si una imagen parece incorrecta, duplicada o un placeholder, señalarla para revisión en lugar de inventar una sustitución.
 
+## ACTIVE — Preservación de recursos, experiencia e inventarios
+
+Decisión EDIT-019, aprobada el 2026-12-06 mediante el paso 173D; amplía EDIT-006 y la seguridad de cambios de RES-002.
+
+Preservar fotografías, referencias Cloudinary, galerías, su orden, imágenes provisionales, checks, relaciones e inventarios fuera de las acciones expresamente autorizadas. Una revisión de texto no autoriza sustituir imágenes, marcar visitas, retirar fichas o reorganizar inventarios. Si una retirada o agrupación está autorizada, conservar evidencia, historial y correspondencias, reutilizar la identidad existente cuando sea posible y evitar duplicados; la retirada del inventario activo no implica borrar su histórico.
+
+Una referencia de imagen no acredita automáticamente una experiencia personal: comprobar correspondencia específica y evidencia humana de su procedencia. Una foto provisional o una ausencia no completan cobertura. Con evidencia suficiente de foto específica y experiencia propia, aplicar el criterio acordado para visita o plato; publicación, investigación y revisión editorial nunca sustituyen esa evidencia. No inferir visitas a todos los espacios de un conjunto de una foto exterior.
+
+Comprobar antes/después los recursos, checks, relaciones, recuentos, completados y pendientes cuando el alcance incluya una ampliación o reconciliación de inventario. Separar publicación editorial de cobertura personal pendiente. Esto no crea campos, integra Notion ni concede permisos para escribir en herramientas externas: se requiere el alcance autorizado y se respetan prohibiciones expresas del encargo.
+
+Usar las comprobaciones de integridad existentes y la [matriz QA](../qa/checklist.md#active--cobertura-pública-y-responsabilidades); los hashes prueban identidad de bytes, no correspondencia visual ni experiencia humana. Almacenamiento de procedencia, identidad técnica e integración de inventarios siguen PENDING.
+
 ## PENDING — Decisiones aún por definir
 
 - Coexistencia oficial de `foto` y `fotos`.

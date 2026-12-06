@@ -176,6 +176,8 @@ No cambiar el contexto, hacer fallback, ampliar el scope ni reintentar automáti
 
 `tool-internal` identifica un fallo técnico de la infraestructura, no una severity, un status Factory ni una issue QA. Comunicarlo separado del resultado; si se conserva un resultado QA junto al fallo técnico, mantenerlo fielmente sin convertir el fallo en incidencia editorial.
 
+QA-003 exige declarar la [cobertura pública y responsabilidades](../qa/checklist.md#active--cobertura-pública-y-responsabilidades), no ampliar silenciosamente lo que ejecuta Factory. PROC-003 rige la [reutilización y los checkpoints del workflow](../workflows.md#active--revisión-incremental-y-límite-de-rondas); no permite al Reviewer investigar o evaluar semánticamente. Conservar incidencias y counts originales; comunicar cobertura no acreditada y observaciones adicionales separadamente. No se modifica su estado operativo ni su superficie de herramientas.
+
 ## Coverage limits
 
 Nota estándar del informe:

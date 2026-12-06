@@ -73,6 +73,18 @@ Decisión [EDIT-004](../decisions/decision-log.md), vigente desde el 2026-10-05.
 - La existencia técnica de un campo o fallback en el visor no convierte ese comportamiento en norma editorial.
 - Si una ficha existente contradice estas reglas ACTIVE, debe señalarse para revisión; no corregirse automáticamente fuera del alcance solicitado.
 
+## ACTIVE — Canales, condiciones y oportunidades de visita
+
+Decisión EDIT-018, aprobada el 2026-12-06 mediante el paso 173D; amplía EDIT-004 y RES-002 en destinos municipales e internacionales.
+
+Diferenciar visita exterior e interior, espacios individuales de un conjunto y modalidades de acceso. Explicar qué incluye cada billete o pase, su duración y exclusiones relevantes. Separar horario de taquilla, apertura y funciones; precio institucional y online; tarifa general, reducida y gratuidad condicionada. No atribuir una diferencia a comisiones u otras causas no acreditadas.
+
+Priorizar la identificación y explicación de gratuidades, jornadas de puertas abiertas y visitas especiales cuando resulten relevantes. Acreditar fechas, requisitos, cupos, modalidad y necesidad de reserva; no prometer acceso gratuito permanente por una jornada concreta, ni suponer que la gratuidad elimina la reserva. No obliga a encontrar una opción gratuita para cada lugar ni a omitir alternativas de pago útiles.
+
+Comprobar entidad, sede y función del contacto. Distinguir compra de entradas, reserva de mesa, visita concertada, inscripción, pase de atracciones, pedido de productos e información general. El enlace y su etiqueta deben corresponder a la acción real; un pedido no se presenta como reserva de visita y una centralita no se atribuye a una taquilla concreta. Una plataforma enlazada por la institución puede ser un canal oficial de venta; no se acredita solo por compartir marca o dominio parecido.
+
+Conservar las reglas de prioridad oficial y las excepciones todavía PENDING de EDIT-004: observar un teléfono, email o formulario no basta para declararlo reserva directa. No crear botones, canales ni datos para completar fichas. La existencia de `tipoReserva`, secundarios o parsers en otra rama no aprueba su integración técnica. Aplicar [temporalidad y evidencia](investigacion.md#active--taxonomía-temporal-y-reutilización-de-evidencias) y [cobertura pública](../qa/checklist.md#active--cobertura-pública-y-responsabilidades).
+
 ## PENDING — Decisiones aún por definir
 
 - Qué hacer cuando no existe ficha específica de Google Maps.

@@ -177,6 +177,16 @@ Si alguna ficha histórica de «Dónde comer» tuviera `foto` o `fotos`, no modi
 - No eliminar establecimientos automáticamente por no cumplir todavía el formato nuevo.
 - No modificar recomendaciones gastronómicas existentes fuera del alcance solicitado.
 
+## ACTIVE — Cobertura de especialidades en establecimientos
+
+Decisión EDIT-016, aprobada el 2026-12-06 mediante el paso 173D; amplía EDIT-008 en selección y contenido para destinos municipales e internacionales, sin imponer estructuras técnicas nuevas.
+
+Seleccionar establecimientos concretos que permitan probar las especialidades documentadas y aportar diversidad útil, según evidencia suficiente. Revisar la relación entre la selección gastronómica y los lugares recomendados; conservar la excepción ya definida cuando asociar todos los platos exigiría inventar recomendaciones. No convertir la cobertura en una cuota de establecimientos ni en una lista genérica de categorías.
+
+El formato aprobado «🍴 Qué pedir sí o sí:» y sus líneas con guion se aplica a las recomendaciones incluidas en este alcance. Vincular cada plato recomendado con el establecimiento y distinguir disponibilidad habitual, carta estacional y opción no garantizada. No inventar platos para completar el bloque, ni deducir una oferta permanente de una mención antigua. La evaluación semántica de la selección y la comprobación factual de la carta son distintas de comprobar marcadores y formato.
+
+Aplicar [Gastronomía](gastronomia.md#active--representatividad-variantes-e-impacto-entre-guías), [estilo editorial](estilo-editorial.md#active--profundidad-proporcional-y-lenguaje-público-transversal) y [canales y condiciones](maps-web-reservas.md#active--canales-condiciones-y-oportunidades-de-visita), sin reproducir sus reglas aquí.
+
 ## PENDING — Decisiones aún por definir
 
 - Orden exacto de propiedades TypeScript de las fichas.
@@ -192,4 +202,4 @@ Si alguna ficha histórica de «Dónde comer» tuviera `foto` o `fotos`, no modi
 - Alérgenos a nivel de establecimiento.
 - Tratamiento de cartas estacionales o platos que cambian frecuentemente.
 - Trazabilidad interna de experiencia propia frente a información investigada.
-- Reglas específicas para guías internacionales.
+- Estructuras técnicas y convenciones internacionales adicionales; selección, cobertura y recomendaciones de EDIT-016 ya son ACTIVE.

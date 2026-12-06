@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Documentar la primera especificación oficial de QA, basada únicamente en reglas ACTIVE aprobadas. Las decisiones PENDING no son criterios obligatorios. La implementación y operación futuras siguen PENDING.
+Documentar la primera especificación oficial de QA, basada únicamente en reglas ACTIVE aprobadas. Las decisiones PENDING no son criterios obligatorios. La implementación y operación no acreditadas siguen PENDING; una ampliación documental no amplía automáticamente el código existente.
 
 Esta especificación conserva el alcance de cada regla: no extiende automáticamente las reglas españolas a guías internacionales ni convierte la revisión en autorización para modificar contenido fuera del alcance solicitado.
 
@@ -515,6 +515,36 @@ y una conclusión:
 Esta especificación no crea interfaces ni código para representar este resultado.
 
 La futura política sobre si una guía con warnings puede considerarse formalmente aprobada permanece PENDING; por ahora `LISTA_CON_AVISOS` debe distinguirse de `APROBADA`.
+
+## ACTIVE — Cobertura pública y responsabilidades
+
+Decisión QA-003, aprobada el 2026-12-06 mediante el paso 173D. Amplía la especificación QA-002 sin modificar severities, resultados de Factory ni capacidades implementadas. Las reglas editoriales se mantienen en sus documentos: [estilo](../rules/estilo-editorial.md), [visitas](../rules/que-visitar.md), [gastronomía](../rules/gastronomia.md), [establecimientos](../rules/donde-comer.md), [cultura](../rules/cultura-vida-local.md), [investigación](../rules/investigacion.md), [eventos](../rules/fiestas.md), [canales](../rules/maps-web-reservas.md) e [imágenes](../rules/imagenes-cloudinary.md).
+
+Registrar por aparición pública su ruta u origen, contexto, comprobaciones aplicables, evidencia y cobertura efectiva. No limitar la revisión a `descripcion`. El siguiente inventario es de superficies que deben contemplarse, no un schema nuevo ni prueba de que todos esos campos existan en este HEAD:
+
+| Superficie pública | Campos o elementos | Comprobaciones y responsabilidad |
+| --- | --- | --- |
+| Presentación y texto editorial | `nombre`, `titulo`, `descripcion`, `contenido`, `dia`, nombre de `guiaRelacionada` | Lenguaje, proporcionalidad, contexto histórico/patrimonial, repeticiones y coherencia: evaluación semántica; hechos: investigación factual. |
+| Información general | `infoGeneral.idioma`, `moneda`, `hora`, `internet`, `electricidad`, `pasaporte`, `visado`, `vacunas` y cualquier ampliación realmente renderizada | Claridad, temporalidad y soporte factual. Un campo almacenado pero invisible no se declara revisado públicamente. |
+| Fichas y secundarios | `lugares`, `platos`, `subsecciones`, `itinerario[].zonas`, `puntosPracticos` y estructuras realmente renderizadas | Recorrido por cada aparición y su contexto; estructura determinista, contenido semántico y factual. No omitir secundarios ni confundir una repetición legítima en dos contextos. |
+| Datos prácticos | `horario`, `precio`, `precioOrientativo`, `fecha`, `acceso`, `direccion` | Sintaxis/tipos cuando exista contrato; condiciones, espacio, gratuidad y vigencia mediante investigación y revisión semántica. |
+| Contactos y acciones | `telefono`, etiquetas/notas, `web`, `reserva`, `maps`, `mapaUrl`, `tipoReserva`, nombre/path de guía relacionada | Sintaxis e integridad deterministas; entidad, sede, canal, modalidad y correspondencia etiqueta/destino requieren evidencia. |
+| Alimentación | `perfilAlimentario`, alérgenos, variantes, etiquetas y estados derivados del resolver | Estructura e impacto entre guías deterministas; composición y certeza factuales; límites de la receta y evidencia humana cuando proceda. |
+| Recursos y estado | Fotos, galerías, portada/banderas/fondo cuando se muestren, checks, relaciones e inventarios vinculados | Comparación de integridad determinista; correspondencia visual y experiencia propia humanas. No considerar toda referencia como cobertura completada. |
+| Componentes y accesibilidad | Mensajes fijos, fallbacks, estados vacíos, botones, etiquetas accesibles, textos derivados y contactos interpretados | Inspeccionar lo realmente mostrado, incluidos textos TS/HTML y salidas de parsers; claridad y ausencia de metatexto interno. Datos limpios no acreditan mensajes de componentes limpios. |
+
+Clasificar cada criterio según responsabilidad; no sustituir una por otra:
+
+- **Determinista local:** estructura aprobada, formato, rutas, referencias, tipos, hashes, alcance y preservación. Patrones de lenguaje, fechas o repeticiones solo identifican candidatos cuando necesitan contexto.
+- **Evaluación semántica:** claridad, tecnicismos, profundidad, patrimonio, selección gastronómica, utilidad de consejos, repeticiones y coherencia del recorrido. No inventa hechos ni ejecuta cambios.
+- **Investigación factual:** fuentes, historia/curiosidades, composición, horarios, precios, gratuidades, cierres, canales, sedes y tiempos reales; conserva incertidumbre y límites.
+- **Aprobación/evidencia humana:** experiencia personal, decisiones materiales de selección, discrepancias y checkpoints. La modificación controlada conserva EDIT-013/CREATE-001 y la publicación requiere autorización independiente.
+
+Un campo, estructura o mensaje nuevo sin correspondencia revisada produce cobertura incompleta y se informa como tal; no se declara aprobación editorial total. Conservar separadamente no aplicable, revisado, no revisado y pendiente material como descripción de cobertura, sin añadir estados al resultado técnico Factory. Una heurística no concede borrado automático ni convierte una duda en ERROR demostrado.
+
+Comparar contenido y elementos protegidos antes/después; distinguir SHA-256 bruto de comparación normalizada UTF-8/LF. No convertir CRLF a LF ni reformatear fuera del alcance autorizado: los editores existentes preservan formato local. Un hash coincidente no demuestra exactitud factual ni vigencia.
+
+Los [casos aprobados](../examples/README.md) son referencias de alcance específico, no pruebas ejecutadas en esta entrega. La [política incremental](../workflows.md#active--revisión-incremental-y-límite-de-rondas) determina reutilización y checkpoints. El QA actual cubre un subconjunto: no implementa por esta decisión la evaluación semántica, los secundarios recientes o la inspección de componentes. Los hallazgos adicionales se comunican separados de los resultados deterministas originales. QA-001 conserva implementación, persistencia, excepciones y operación no aprobadas. Desajuste conocido de este HEAD: el mensaje del visor «No se ha revisado todavía el perfil alimentario de esta ficha» expone el proceso interno; debe señalarse conforme a EDIT-014 sin fingir que el detector de campos inspecciona la plantilla. Su corrección queda fuera de esta incorporación documental.
 
 ## Hechos observados — No normativos
 

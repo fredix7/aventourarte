@@ -261,6 +261,12 @@ Si una edición futura todavía no tiene fecha confirmada, no inventarla ni tras
 
 - No utilizar estas reglas para decidir todavía la estructura de fiestas o eventos en guías internacionales.
 
+## ACTIVE — Temporalidad y oportunidades de eventos
+
+Decisiones RES-007 y EDIT-018, aprobadas el 2026-12-06 mediante el paso 173D. Aplicar la [taxonomía temporal](investigacion.md#active--taxonomía-temporal-y-reutilización-de-evidencias) a historia, ciclos recurrentes, ediciones, anuncios y cierres, y las [condiciones de acceso y gratuidad](maps-web-reservas.md#active--canales-condiciones-y-oportunidades-de-visita) a eventos y visitas especiales relevantes.
+
+Estos criterios editoriales transversales alcanzan destinos municipales e internacionales sin imponer a los segundos la sección española, su colección, orden de propiedades o prohibición de imágenes. Una fecha histórica o una temporada necesaria no es una fecha interna de verificación. Una edición pasada no acredita el calendario futuro. Las oportunidades extraordinarias se seleccionan por relevancia y evidencia, sin imponer una cuota ni una estructura técnica nueva.
+
 ## PENDING — Decisiones aún por definir
 
 - representación técnica de fechas recurrentes;
@@ -268,7 +274,7 @@ Si una edición futura todavía no tiene fecha confirmada, no inventarla ni tras
 - formato exacto de `precio`;
 - obligatoriedad de `precio`;
 - criterios exactos de relevancia mínima para incluir un evento;
-- tratamiento de eventos extraordinarios no recurrentes;
+- representación técnica de eventos extraordinarios no recurrentes; su evaluación editorial de relevancia y condiciones se rige por RES-007 y EDIT-018;
 - posibles campos futuros de web, reserva, entradas, ubicación o programación;
 - estructura de fiestas y eventos en destinos internacionales;
-- sistema para distinguir información permanente de información de una edición concreta.
+- sistema técnico para representar información permanente y ediciones concretas; la distinción editorial ya está aprobada por RES-007.
