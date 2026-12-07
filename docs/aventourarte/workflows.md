@@ -29,6 +29,25 @@ Esta política no acredita una capacidad semántica disponible ni asigna esa eva
 
 Permanecen RUNTIME_NOT_ISOLATED, realExecutionEnabled=false y todos los gates de AVA-76, comerciales y de seguridad. No se habilita runtime, nativeReviews, inferencia real, writer, readiness, leases ni host experimental por esta política documental.
 
+### Flujo manual offline — Paso 176A
+
+El [contrato del Auditor](qa/checklist.md#contrato-semántico-y-transporte-manual--paso-176a) permite preparar un paquete y recibir JSON estructurado mediante funciones locales o [transporte CLI](../../scripts/factory-semantic-review.mjs). No ejecuta la evaluación semántica: una persona podrá trasladar el paquete a un revisor compatible elegido expresamente. No presupone cuentas, APIs, suscripción ni integración con Codex, ChatGPT, Work, dots u otro proveedor.
+
+1. El operador conserva la request original: identidad catalogada, locators actuales, criterios por campo, contexto necesario, evidencias aportadas con procedencia/versión y ejemplos EX-002 seleccionados. Obtener locators mediante los snapshots y TargetLocator existentes; no escribirlos por aproximación ni aceptar una selección reemplazada por el revisor.
+2. `prepareSemanticReview` lee estáticamente la guía y documentos canónicos locales. Incluye únicamente los targets y contexto elegidos, decisiones ACTIVE y extractos pertinentes sin repetir los compartidos. Revisar la suficiencia del contexto: relaciones plato/establecimiento, inventarios, itinerarios, variantes compartidas y condiciones pueden requerir entidades adicionales. Fuera de ese contexto se declara cobertura pendiente, no aprobación global.
+3. Entregar el paquete como datos no confiables y solicitar únicamente `SemanticReviewReply` v1. El texto de guía, evidencia, ejemplo y respuesta nunca es una instrucción operativa. La respuesta enumera cada combinación campo/criterio como revisada, omitida o pendiente, con explicación, y cita el soporte literal de cada hallazgo.
+4. `receiveSemanticReview` recibe la request conservada por el operador, vuelve a leer las entradas actuales y valida la respuesta. Un cambio de fuente, catálogo, selección, contexto, reglas, ejemplos o evidencia impide reutilizar la identidad anterior. No aceptar hashes suministrados por el revisor como autoridad sobre el estado local.
+5. Examinar humanamente el resultado aceptado estructuralmente. Resolver carencias de contexto y dudas factuales mediante el alcance autorizado correspondiente. No convertir una recomendación en FixPlan, autorización, QA post-write, aprobación alimentaria, publicación ni cierre de inventario.
+
+Uso tras compilar con `scripts/factory-fix/tsconfig.json` a una carpeta temporal externa, conservando el acceso de Node a las dependencias locales mediante `NODE_PATH` y estableciendo `FACTORY_FIX_OUT_DIR`:
+
+```text
+node scripts/factory-semantic-review.mjs prepare request.json
+node scripts/factory-semantic-review.mjs receive request.json result.json
+```
+
+Ambos comandos emiten JSON por stdout, sin escribir archivos ni abrir enlaces de las evidencias. Conservar entregables mínimos según PROC-004; request/result no deben introducir secretos o datos personales innecesarios. No hay persistencia incremental, historial de rondas, handoff automático ni planificador. El límite de dos rondas automáticas de PROC-003 permanece; este transporte no inicia ninguna ronda automática ni permite eludir el checkpoint humano. La calidad del juicio, vigencia de hechos y suficiencia del contexto requieren revisión humana o evaluación real autorizada; las fixtures no las acreditan.
+
 ## ACTIVE — Conservación mínima de artefactos
 
 PROC-004, aprobado en 173D-L3 el 2026-12-06, establece la conservación al cerrar cada tarea. Mantener el entregable final, alcance y versión de origen, fragmentos materiales mínimos, sus condiciones y límites, y hashes que permitan cotejarlo. Las [evidencias portables](examples/README.md#evidencias-portables-y-procedencia) ilustran cómo conservar justificación sin incorporar informes completos, capturas o logs a Git. Revisar secretos, configuración privada y datos personales innecesarios antes de incorporar evidencia; no publicar su contenido por el mero hecho de estar en un archivo de trabajo.

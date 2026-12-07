@@ -37,6 +37,8 @@ Guide Creator produce CreationPlan sin escritura directa; un futuro Trusted Crea
 
 Las ampliaciones editoriales del paso 173D se consultan en las reglas canónicas y la [matriz QA-003](../qa/checklist.md#active--cobertura-pública-y-responsabilidades). La [política PROC-003](../workflows.md#active--revisión-incremental-y-límite-de-rondas) limita y delimita una futura evaluación semántica, sin implementar Auditor, atribuírsela a Coordinator/Reviewer ni habilitar modelos o ejecutores. Todos los estados de roles y gates existentes permanecen.
 
+El paso 176A añade al Auditor el [contrato y transporte manual offline](../qa/checklist.md#contrato-semántico-y-transporte-manual--paso-176a) para preparar fragmentos y validar respuestas estructuradas. No añade otro agente, operación autónoma ni evaluación de modelo acreditada; QA Reviewer sigue presentando exclusivamente el resultado determinista. No altera los estados anteriores ni las herramientas MCP. La recepción valida identidad, referencias y cobertura declarada; no acredita el juicio editorial de la respuesta.
+
 ## Estado operativo
 
 Factory QA Reviewer sigue **DEFINED / NOT YET OPERATIONAL**. Su cadena técnica está implementada y probada de extremo a extremo: canal JSON, launcher controlado y adapter MCP local por stdio. La operación estructurada prevista es `factory_qa_review`, con `guidePath` exacto y `context` explícito, y puede producir resultados QA actuales reales mediante `executeFactoryQa()`.
