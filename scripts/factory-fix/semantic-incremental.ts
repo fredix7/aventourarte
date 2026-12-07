@@ -5,7 +5,7 @@ import { decodeFixerJson, fixerFingerprint as fp, isFixerText, normalizeFixerDat
 import { digest } from './fingerprint';
 import { hasExactKeys, isSha256 } from './validation';
 import { resolveFactoryGuideSourceIdentity } from './source-identity';
-import { buildGuideSnapshot } from './snapshot';
+import { assertGuideSnapshot, buildGuideSnapshot } from './snapshot';
 import { prepareSemanticReview, receiveSemanticReview } from './semantic-review';
 import { SEMANTIC_CRITERIA, type SemanticCriterion, type SemanticReviewPacket, type SemanticReviewRequest,
   type SemanticReviewReply, type SemanticFinding } from './semantic-review-contracts';
@@ -91,6 +91,11 @@ function address(snapshot: GuideSnapshot, location: StructuralLocation): { value
     }
   }
   return { value: normalizeFixerData(steps), ambiguous };
+}
+// Reuse the planner's identity policy in offline downstream handoffs.
+export function semanticTargetIdentityIsAmbiguous(snapshot: GuideSnapshot, location: StructuralLocation): boolean {
+  assertGuideSnapshot(snapshot);
+  return address(snapshot, location).ambiguous;
 }
 function fileBinding(repoRoot: string, file: string): { path: string; sha256: string } {
   text(file, 512);

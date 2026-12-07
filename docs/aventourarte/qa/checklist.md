@@ -672,6 +672,14 @@ La importación histórica exige que el receptor v1 pueda validar aún los origi
 
 Operabilidad 177B: [transporte CLI entre procesos](../workflows.md#transporte-incremental-entre-procesos--paso-177b), sobre las mismas funciones y ancla explícita. Las [pruebas incrementales](../../../scripts/factory-fix/semantic-incremental.cases.mjs) incluyen invocaciones independientes, cantidades por escenario, lectura de originales/calibraciones y rechazos de anclas, blobs y escrituras interrumpidas. `semanticReusable=true` puede coexistir con hallazgos sin resolver: no equivale a contenido aprobado. La familia por guía sigue conservadora; no se atribuye independencia automática a lotes disjuntos ni cobertura a dependencias nunca declaradas.
 
+### Handoffs offline y prechequeo de candidatos — Paso 178A
+
+El [adaptador](../../../scripts/factory-fix/audit-handoff.ts) y sus [pruebas focalizadas](../../../scripts/factory-fix/audit-handoff.cases.mjs) reutilizan snapshots/TargetLocator, Auditor determinista, recepción v1 ya registrada, planificador incremental, manifiestos de autorización, candidate, diff mínimo, validación ACTIVE, resultado y QA handoff. [Operación y separación de autoridad](../workflows.md#handoffs-auditor--candidato--prechequeo-qa--paso-178a). El rol Fixer/Editor conserva su estado y contrato; no se habilita operación real.
+
+Comprobar: correspondencia origen/par actual/regla ACTIVE; ancla y motivos de vigencia; calibración separada; agrupación sin pérdida de procedencias; autorización independiente; relación exacta campo/acción; ausencia de cambios colaterales; prechequeo sobre memoria y handoff postpersistencia sin ejecutar. Un ERROR no es permiso, una cita no es prueba de veracidad y una duda factual no es una corrección. WARNING temporales/contextuales se conservan para valoración; preferencias estilísticas no pasan automáticamente a incumplimientos.
+
+Los tests pueden consumir registros sintéticos **ya existentes** como fixtures de protocolo y consultar el piloto histórico en lectura; no crean evaluaciones ni reservan comprobaciones ficticias. Comparar anclas, contadores y originales antes/después. El resultado offline se conserva fuera del repositorio con hashes y las necesidades pendientes; no cierra hallazgos del registro. La cobertura escalar acotada y el bloqueo de orígenes anteriores a la última revisión se explican en el workflow, sin alterar reglas editoriales o límites de rondas.
+
 ## Hechos observados — No normativos
 
 El repositorio dispone de una auditoría editorial y tests parciales. La auditoría no comprueba todos los aspectos anteriores y sus resultados no constituyen por sí solos una aprobación editorial.

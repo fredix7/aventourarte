@@ -130,6 +130,12 @@ function canonicalReader(repoRoot: string) {
   return { rule, example, documents };
 }
 
+// Shared canonical lookup for offline consumers; not another rule registry.
+export function readActiveEditorialRule(repoRoot: string, id: string) {
+  if (typeof id !== 'string' || !/^(?:EDIT|RES)-\d{3}$/.test(id)) return fail('RULE_NOT_ACTIVE');
+  return canonicalReader(repoRoot).rule(id);
+}
+
 export function prepareSemanticReview(input: { readonly repoRoot: string; readonly request: SemanticReviewRequest }): SemanticReviewPacket {
   // Safe inert-data utilities are shared with the existing Fixer transport, not its
   // permissions, executor, inference channel or response-to-plan adapter.
