@@ -51,6 +51,8 @@ function contentText(data: StaticData): string { return typeof data === 'string'
 
 // Portable output shape for a human or any compatible reviewer. This schema does
 // not replace the identity, reference and cross-field checks in receive below.
+// v1 already permits distinct quotes from one reference. Pair uniqueness is a
+// receiver cross-check; keep the serialized schema unchanged for existing packets.
 function replySchema(targetIds: readonly string[], ruleIds: readonly string[]): StaticData {
   const string = { type: 'string', minLength: 1, maxLength: L.maxText };
   const question = { anyOf: [string, { type: 'null' }] };
@@ -233,12 +235,14 @@ export function receiveSemanticReview(input: { readonly repoRoot: string; readon
       || f['category'] === 'style-preference' && (f['severity'] !== 'INFO' || f['researchQuestion'] !== null)
       || f['severity'] === 'ERROR' && (f['category'] !== 'editorial-issue' || f['uncertainty'] !== 'low'
         || f['researchQuestion'] !== null)) fail('FINDING_INVALID');
-    const support = list(f['support'], 16), refs = new Set<string>();
+    const support = list(f['support'], 16), refs = new Map<string, Set<string>>();
     for (const item of support) {
       const s = rec(item, ['referenceId', 'quote']), refId = text(s['referenceId'], 256), quote = text(s['quote']);
       const ref = packet.references.find(r => r.id === refId);
-      if (!ref || refs.has(refId) || !ref.content.includes(quote)) fail('REFERENCE_INVALID');
-      refs.add(refId);
+      if (!ref || refs.get(refId)?.has(quote) || !ref.content.includes(quote)) fail('REFERENCE_INVALID');
+      // Separate keys preserve the exact pair without delimiter collisions.
+      if (!refs.has(refId)) refs.set(refId, new Set<string>());
+      refs.get(refId)!.add(quote);
     }
     if (!refs.has(`target:${target.target.targetId}`)) fail('REFERENCE_INVALID');
   }

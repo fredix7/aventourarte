@@ -152,7 +152,7 @@ for (const [label, mutate, code] of [
   ['missing reference', r => r.findings[0].support[0].referenceId = 'evidence:invented', 'REFERENCE_INVALID'],
   ['fabricated quotation', r => r.findings[0].support[0].quote = 'Not present in the packet', 'REFERENCE_INVALID'],
   ['missing target support', r => r.findings[0].support = [], 'REFERENCE_INVALID'],
-  ['duplicate reference', r => r.findings[0].support.push(clone(r.findings[0].support[0])), 'REFERENCE_INVALID'],
+  ['duplicate reference/quote pair', r => r.findings[0].support.push(clone(r.findings[0].support[0])), 'REFERENCE_INVALID'],
   ['duplicate finding', r => r.findings.push(clone(r.findings[0])), 'FINDING_INVALID'],
   ['finding without concern', r => r.coverage[0].assessment = 'no-concern', 'FINDING_INVALID'],
   ['context as review target', (r, p) => r.findings[0].targetId = p.context[0].target.targetId, 'FINDING_INVALID'],
@@ -161,6 +161,58 @@ for (const [label, mutate, code] of [
   ['unresolved issue as ERROR', r => Object.assign(r.findings[0], { category: 'editorial-issue', severity: 'ERROR' }), 'FINDING_INVALID'],
   ['stylistic preference as violation', r => r.findings[0].category = 'style-preference', 'FINDING_INVALID']
 ]) test(`rejects ${label}`, () => fixture(ctx => { const p = prepare(ctx), r = withFinding(p); mutate(r, p); reject(ctx, r, code); }));
+
+test('distinct literal quotes from the same target and canonical reference are accepted unchanged', () => fixture(ctx => {
+  const packet = prepare(ctx), finding = findingFor(packet), targetId = finding.support[0].referenceId;
+  const canonical = packet.references.find(ref => ref.id === packet.rules.find(r => r.id === finding.ruleId).documentReferenceIds[0]);
+  finding.support = [{ referenceId: targetId, quote: 'Una parada breve' },
+    { referenceId: targetId, quote: 'el antiguo puente.' },
+    { referenceId: canonical.id, quote: canonical.content.slice(0, 20) },
+    { referenceId: canonical.id, quote: canonical.content.slice(20, 45) }];
+  assert.deepEqual(clone(accept(ctx, withFinding(packet, finding)).reply.findings[0].support), finding.support);
+}));
+
+test('identical text in distinct authorized references does not collide', () => fixture(ctx => {
+  for (const id of ['one', 'two']) ctx.request.evidence.push({ id, content: 'Texto compartido.', provenance: 'Fixture', version: 'v1' });
+  const packet = prepare(ctx), finding = findingFor(packet);
+  finding.support.push(...['one', 'two'].map(id => ({ referenceId: `evidence:${id}`, quote: 'Texto compartido.' })));
+  assert.deepEqual(clone(accept(ctx, withFinding(packet, finding)).reply.findings[0].support), finding.support);
+}));
+
+test('reference and quote boundaries cannot collide through concatenation', () => fixture(ctx => {
+  ctx.request.evidence.push({ id: 'a', content: 'bc', provenance: 'Fixture', version: 'v1' },
+    { id: 'ab', content: 'c', provenance: 'Fixture', version: 'v1' });
+  const packet = prepare(ctx), finding = findingFor(packet);
+  finding.support.push({ referenceId: 'evidence:a', quote: 'bc' }, { referenceId: 'evidence:ab', quote: 'c' });
+  assert.equal(accept(ctx, withFinding(packet, finding)).reply.findings[0].support.length, 3);
+}));
+
+for (const [label, extra] of [
+  ['nonadjacent identical pair', p => ({ referenceId: `target:${p.targets[0].target.targetId}`, quote: p.targets[0].content })],
+  ['invented quote on the same reference', p => ({ referenceId: `target:${p.targets[0].target.targetId}`, quote: 'Invented quotation' })],
+  ['unauthorized reference to an unselected example', () => ({ referenceId: 'example:EX-002-06', quote: 'Una parada breve' })],
+  ['unknown reference', () => ({ referenceId: 'evidence:absent', quote: 'Una parada breve' })]
+]) test(`rejects a mixed support list with ${label}`, () => fixture(ctx => {
+  const packet = prepare(ctx), finding = findingFor(packet);
+  finding.support.push({ referenceId: finding.support[0].referenceId, quote: 'Una parada breve' }, extra(packet));
+  reject(ctx, withFinding(packet, finding), 'REFERENCE_INVALID');
+}));
+
+test('multiple valid context quotes cannot replace the mandatory target citation', () => fixture(ctx => {
+  const packet = prepare(ctx), finding = findingFor(packet), context = packet.references.find(ref => ref.kind === 'context');
+  finding.support = [{ referenceId: context.id, quote: 'Fixture' }, { referenceId: context.id, quote: 'sintético' }];
+  reject(ctx, withFinding(packet, finding), 'REFERENCE_INVALID');
+}));
+
+test('the 16-citation limit counts distinct quotes, including quotes sharing a reference', () => fixture(ctx => {
+  ctx.request.evidence.push({ id: 'many', content: Array.from({ length: 16 }, (_, i) => `Fragment ${i}.`).join(' '),
+    provenance: 'Fixture', version: 'v1' });
+  const packet = prepare(ctx), finding = findingFor(packet);
+  finding.support.push(...Array.from({ length: 15 }, (_, i) => ({ referenceId: 'evidence:many', quote: `Fragment ${i}.` })));
+  assert.equal(accept(ctx, withFinding(packet, finding)).reply.findings[0].support.length, 16);
+  finding.support.push({ referenceId: 'evidence:many', quote: 'Fragment 15.' });
+  reject(ctx, withFinding(packet, finding), 'LIMIT_EXCEEDED');
+}));
 
 test('explicit omissions and pending coverage are accepted as incomplete, never approval', () => fixture(ctx => {
   const reply = replyFor(prepare(ctx));

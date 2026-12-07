@@ -79,6 +79,8 @@ export interface SemanticFinding {
   readonly justification: string;
   readonly researchQuestion: string | null;
   readonly recommendation: string;
+  /** 1–16 literal citations; exact (referenceId, quote) pairs must be unique per finding.
+   * Distinct quotes may share an authorized reference; the target citation remains mandatory. */
   readonly support: readonly { readonly referenceId: string; readonly quote: string }[];
 }
 export interface SemanticReviewReply {
