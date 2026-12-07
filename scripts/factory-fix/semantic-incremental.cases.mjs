@@ -1,4 +1,5 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
+import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
@@ -25,8 +26,14 @@ const docs = ['decisions/decision-log.md', 'examples/README.md', 'qa/checklist.m
   'investigacion', 'fiestas', 'maps-web-reservas', 'imagenes-cloudinary'].map(n => `rules/${n}.md`)];
 const actor = { actor: 'Synthetic protocol fixture, not semantic quality evidence', at: '2026-12-07', origin: 'Offline test' };
 const clone = v => JSON.parse(JSON.stringify(v));
-function fixture(run) {
-  const folder = mkdtempSync(path.join(temp, 'factory-incremental-case-')), repoRoot = path.join(folder, 'repo');
+function fixture(run, durable = false) {
+  const retained = durable && process.env.INCREMENTAL_OPERATIONAL_BUNDLE;
+  const folder = retained ? path.resolve(retained) : mkdtempSync(path.join(temp, 'factory-incremental-case-'));
+  if (retained) {
+    const relative = path.relative(root, folder);
+    assert.ok(relative.startsWith('..' + path.sep) || path.isAbsolute(relative)); assert.equal(existsSync(folder), false); mkdirSync(folder);
+  }
+  const repoRoot = path.join(folder, 'repo');
   try {
     mkdirSync(path.join(repoRoot, 'src/app/guides'), { recursive: true });
     mkdirSync(path.join(repoRoot, 'src/app/shared'), { recursive: true });
@@ -46,8 +53,8 @@ function fixture(run) {
         + Object.entries(data).map(([key, value]) => `${key}:${JSON.stringify(value)}`).join(',') + '};\n'); } };
     ctx.save(); ctx.store = storage.initializeSemanticReviewStore({ repoRoot, directory: ctx.storeDirectory });
     return run(ctx);
-  } finally { assert.equal(path.dirname(realpathSync.native(folder)), temp);
-    assert.ok(path.basename(folder).startsWith('factory-incremental-case-')); rmSync(folder, { recursive: true, force: true }); }
+  } finally { if (!retained) { assert.equal(path.dirname(realpathSync.native(folder)), temp);
+    assert.ok(path.basename(folder).startsWith('factory-incremental-case-')); rmSync(folder, { recursive: true, force: true }); } }
 }
 const route = (index = 0, field = 'descripcion') => ['secciones', 0, 'lugares', index, field];
 function selection(ctx, routes = [route()], criteria = ['naturalness'], context = []) {
@@ -87,6 +94,182 @@ function initial(ctx, ss, makeReply = replyFor) {
 }
 const plan = (ctx, s, asOf = '2026-12-07') => api.planIncrementalSemanticReview({ store: ctx.store, selection: s, asOf });
 const reject = (run, code) => assert.throws(run, e => e instanceof SemanticIncrementalError && (!code || e.code === code));
+
+// Every operation below crosses a process boundary; only explicit control JSON
+// and the returned trusted anchor survive. Replies are synthetic protocol data.
+const operationalResults = [], operationalCalls = [];
+function cli(ctx, command, input = {}, expectedCode) {
+  const file = path.join(ctx.folder, 'control.json');
+  writeFileSync(file, JSON.stringify(command === 'prepare' || command === 'init' ? input
+    : { directory: ctx.cliDirectory, anchor: ctx.anchor, ...input }));
+  const r = spawnSync(process.execPath, ['--preserve-symlinks', '--preserve-symlinks-main',
+    path.join(root, 'scripts/factory-semantic-incremental.mjs'), command, file], {
+    cwd: ctx.repoRoot, encoding: 'utf8', timeout: 30000,
+    env: { ...process.env, NODE_PATH: path.join(root, 'node_modules'), FACTORY_FIX_OUT_DIR: out }
+  });
+  assert.equal(r.error, undefined);
+  operationalCalls.push({ command, status: r.status, expectedCode: expectedCode ?? null });
+  if (expectedCode) {
+    assert.equal(r.status, 1, r.stdout + r.stderr); assert.equal(r.stdout, '');
+    assert.equal(r.stderr, `Factory semantic incremental: ${expectedCode}\n`); return;
+  }
+  assert.equal(r.status, 0, r.stderr); assert.equal(r.stderr, '');
+  const value = JSON.parse(r.stdout);
+  if (value.anchor) { ctx.anchor = value.anchor; return value.result; }
+  return value;
+}
+function cliInitial(ctx, ss, makeReply = replyFor) {
+  ctx.cliDirectory = path.join(ctx.folder, 'cli-registry');
+  cli(ctx, 'init', { directory: ctx.cliDirectory });
+  const batch = cli(ctx, 'batch', { selections: ss });
+  const round = cli(ctx, 'reserve', { batch, phase: 'initial', selections: ss });
+  const records = ss.map(s => {
+    const prepared = cli(ctx, 'prepare', { selection: s }), resultJson = JSON.stringify(makeReply(prepared.packet));
+    const review = { requestJson: JSON.stringify(s.request), resultJson, instructions: prepared.instructions,
+      policies: s.policies, provenance: actor };
+    return { id: cli(ctx, 'receive', { round, review }), review, prepared };
+  });
+  assert.equal(cli(ctx, 'open').events, 2 + ss.length);
+  for (const record of records) {
+    const restored = cli(ctx, 'review', { review: record.id });
+    assert.equal(restored.requestJson, record.review.requestJson);
+    assert.equal(restored.resultJson, record.review.resultJson);
+    assert.equal(restored.instructions, record.review.instructions);
+  }
+  return { batch, round, records };
+}
+function cliPlans(ctx, name, ss, expected, asOf = '2026-12-07') {
+  const plans = ss.map(selection => cli(ctx, 'plan', { selection, asOf })), items = plans.flatMap(p => p.items);
+  const row = { scenario: name, pairs: items.length, reusable: items.filter(i => i.semanticReusable).length,
+    invalidated: items.filter(i => i.state === 'INVALIDATED').length,
+    pending: items.filter(i => i.state === 'PENDING_REVIEW').length,
+    insufficient: items.filter(i => i.contextInsufficient).length,
+    factual: items.filter(i => i.factualContrastRequired).length,
+    openFindings: items.reduce((n, i) => n + i.unresolvedFindings.length, 0),
+    unresolvedHistorical: plans.reduce((n, p) => n + p.unresolvedHistoricalTargets.length, 0),
+    reasons: [...new Set(items.flatMap(i => i.reasons))] };
+  for (const [key, value] of Object.entries(expected)) assert.equal(row[key], value, name + ':' + key);
+  assert.ok(plans.every(p => p.automaticEvaluations === 0 && p.authority === 'NO_WRITE_NO_PUBLICATION_NO_GLOBAL_APPROVAL'));
+  operationalResults.push(row); return plans;
+}
+after(() => {
+  if (process.env.INCREMENTAL_OPERATIONAL_OUT) writeFileSync(process.env.INCREMENTAL_OPERATIONAL_OUT,
+    JSON.stringify({ syntheticOnly: true, scenarios: operationalResults, independentProcesses: operationalCalls.length,
+      calls: operationalCalls }, null, 2) + '\n');
+});
+
+test('CLI persistent synthetic record retains authorized anchor, originals and calibration', () => fixture(ctx => {
+  const ss = [selection(ctx), selection(ctx, [route(1)])];
+  const { batch, records } = cliInitial(ctx, ss, p => p.targets[0].content.startsWith('Fachada') ? concern(p) : replyFor(p));
+  cli(ctx, 'assessment', { review: records[0].id, findingId: 'F1', severity: 'WARNING', reason: 'Synthetic minor deviation.', provenance: actor });
+  const recovered = cli(ctx, 'review', { review: records[0].id });
+  assert.equal(JSON.parse(recovered.resultJson).findings[0].severity, 'ERROR'); assert.equal(recovered.humanAssessments[0].severity, 'WARNING');
+  writeFileSync(path.join(ctx.folder, 'receipt.json'), JSON.stringify({ syntheticOnly: true, repoRoot: ctx.repoRoot,
+    directory: ctx.cliDirectory, anchor: ctx.anchor, batch, reviews: records.map(r => r.id), selections: ss }, null, 2) + '\n');
+  cliPlans(ctx, 'durable-record', ss, { pairs: 2, reusable: 2, openFindings: 1 });
+}, true));
+
+test('CLI processes: quantified selective reuse, fresh locators and pending scope', () => fixture(ctx => {
+  const ss = [selection(ctx), selection(ctx, [route(1)])], { records } = cliInitial(ctx, ss);
+  cliPlans(ctx, 'identical', ss, { pairs: 2, reusable: 2, invalidated: 0, pending: 0 });
+  ctx.data.other += ' Unrelated change.'; ctx.save();
+  const current = () => [selection(ctx), selection(ctx, [route(1)])];
+  cliPlans(ctx, 'unrelated', current(), { pairs: 2, reusable: 2, invalidated: 0 });
+  cli(ctx, 'plan', { selection: ss[0], asOf: '2026-12-07' }, 'TARGET_STALE');
+  assert.equal(cli(ctx, 'review', { review: records[0].id }).resultJson, records[0].review.resultJson);
+  ctx.data.secciones[0].lugares[0].descripcion += ' Local correction.'; ctx.save();
+  cliPlans(ctx, 'localized', current(), { pairs: 2, reusable: 1, invalidated: 1 });
+  ctx.data.secciones[0].lugares[0].descripcion = 'Fachada junto a la plaza.';
+  ctx.data.secciones[0].lugares.push({ nombre: 'C', descripcion: 'New synthetic target.' }); ctx.save();
+  cliPlans(ctx, 'new-target', [...current(), selection(ctx, [route(2)])], { pairs: 3, reusable: 2, pending: 1 });
+}));
+
+test('CLI processes: relevant ACTIVE rule and irrelevant rule changes', () => fixture(ctx => {
+  const current = () => [selection(ctx), selection(ctx, [route(1)], ['practical'])]; cliInitial(ctx, current());
+  const file = path.join(ctx.repoRoot, 'docs/aventourarte/rules/estilo-editorial.md'), original = readFileSync(file, 'utf8');
+  writeFileSync(file, original.replace(/(^## ACTIVE [^\n]+\n)/m, '$1\nMaterial ACTIVE synthetic change.\n'));
+  cliPlans(ctx, 'applicable-and-nonapplicable-rule', current(), { pairs: 2, reusable: 1, invalidated: 1 });
+  writeFileSync(file, original + '\nUnrelated PENDING synthetic note.\n');
+  cliPlans(ctx, 'irrelevant-pending-text', current(), { pairs: 2, reusable: 2, invalidated: 0 });
+}));
+
+test('CLI processes: dependencies cannot be erased by omission or ambiguous declaration', () => fixture(ctx => {
+  const file = 'src/app/shared/dependency.ts'; writeFileSync(path.join(ctx.repoRoot, file), 'export const X = 1;\n');
+  cliInitial(ctx, [setPolicy(ctx, selection(ctx), { sharedFiles: [file] }), selection(ctx, [route(1)])]);
+  const current = () => [selection(ctx), selection(ctx, [route(1)])];
+  cliPlans(ctx, 'omitted-unchanged-binding-retained', current(), { pairs: 2, reusable: 2, invalidated: 0 });
+  writeFileSync(path.join(ctx.repoRoot, file), 'export const X = 2;\n');
+  cliPlans(ctx, 'shared-dependency-changed-and-omitted', current(), { pairs: 2, reusable: 1, invalidated: 1 });
+  unlinkSync(path.join(ctx.repoRoot, file));
+  cliPlans(ctx, 'shared-dependency-unavailable', current(), { pairs: 2, reusable: 1, invalidated: 1 });
+  const s = selection(ctx); s.policies = [{ targetId: api.prepareIncrementalSemanticReview({ repoRoot: ctx.repoRoot, selection: s }).packet.targets[0].target.targetId,
+    criterion: 'naturalness', sharedFiles: [file, file], conditions: '', factual: 'not-assessed', validUntil: null }];
+  cli(ctx, 'plan', { selection: s, asOf: '2026-12-07' }, 'INPUT_INVALID');
+}));
+
+test('CLI processes: expiry and ambiguous identity do not grant unsafe reuse', () => fixture(ctx => {
+  cliInitial(ctx, [setPolicy(ctx, selection(ctx), { factual: 'supported', validUntil: '2026-12-07' }), selection(ctx, [route(1)])]);
+  cliPlans(ctx, 'expired-evidence', [selection(ctx), selection(ctx, [route(1)])], { pairs: 2, reusable: 1, invalidated: 1, factual: 1 }, '2026-12-08');
+  ctx.data.secciones[0].lugares.push(clone(ctx.data.secciones[0].lugares[0])); ctx.save();
+  cliPlans(ctx, 'ambiguous-entity', [selection(ctx), selection(ctx, [route(1)])], { pairs: 2, reusable: 1, insufficient: 1 });
+}));
+
+test('CLI processes: reorder resolution, deletion and original human calibration', () => fixture(ctx => {
+  const { records } = cliInitial(ctx, [selection(ctx), selection(ctx, [route(1)])], p => p.targets[0].content.startsWith('Fachada') ? concern(p) : replyFor(p));
+  cli(ctx, 'assessment', { review: records[0].id, findingId: 'F1', severity: 'WARNING', reason: 'Synthetic minor deviation.', provenance: actor });
+  const recovered = cli(ctx, 'review', { review: records[0].id });
+  assert.equal(JSON.parse(recovered.resultJson).findings[0].severity, 'ERROR'); assert.equal(recovered.humanAssessments[0].severity, 'WARNING');
+  cliPlans(ctx, 'unresolved-finding', [selection(ctx), selection(ctx, [route(1)])], { pairs: 2, reusable: 2, openFindings: 1 });
+  ctx.data.secciones[0].lugares.reverse(); ctx.save();
+  cliPlans(ctx, 'reordered-entities', [selection(ctx), selection(ctx, [route(1)])], { pairs: 2, reusable: 2, openFindings: 1 });
+  ctx.data.secciones[0].lugares.pop(); ctx.save();
+  const plans = cliPlans(ctx, 'deleted-target', [selection(ctx)], { pairs: 1, reusable: 1, unresolvedHistorical: 1 });
+  assert.deepEqual(plans[0].unresolvedHistoricalTargets[0].findingIds, ['F1']);
+}));
+
+test('CLI processes: conservative same-guide families, aliases and human continuation', () => fixture(ctx => {
+  const s = selection(ctx), { batch } = cliInitial(ctx, [s]);
+  const alias = cli(ctx, 'batch', { selections: [s] });
+  cli(ctx, 'reserve', { batch: alias, phase: 'initial', selections: [s] }, 'ROUND_PHASE_INVALID');
+  const disjoint = selection(ctx, [route(1)]), independent = cli(ctx, 'batch', { selections: [disjoint] });
+  cli(ctx, 'reserve', { batch: independent, phase: 'correction-check', selections: [disjoint] }, 'SCOPE_REQUIRES_CHECKPOINT');
+  ctx.data.secciones[0].lugares[0].descripcion += ' Correction.'; ctx.save(); const corrected = selection(ctx);
+  cli(ctx, 'reserve', { batch, phase: 'correction-check', selections: [corrected] });
+  assert.equal(cli(ctx, 'inspect', { batch: alias }).roundsUsed, 2);
+  cli(ctx, 'reserve', { batch: alias, phase: 'initial', selections: [corrected] }, 'CHECKPOINT_REQUIRED');
+  cli(ctx, 'reserve', { batch: independent, phase: 'initial', selections: [selection(ctx, [route(1)])] }, 'CHECKPOINT_REQUIRED');
+  cli(ctx, 'checkpoint', { batch: independent, selections: [selection(ctx, [route(1)])], provenance: actor,
+    reason: 'Synthetic explicit human authorization of one disjoint continuation, not execution authority.' });
+  cli(ctx, 'reserve', { batch: independent, phase: 'human-continuation', selections: [selection(ctx, [route(1)])] });
+  assert.equal(cli(ctx, 'inspect', { batch }).roundsUsed, 3);
+  cli(ctx, 'reserve', { batch: independent, phase: 'human-continuation', selections: [selection(ctx, [route(1)])] }, 'CHECKPOINT_REQUIRED');
+}));
+
+for (const mode of ['event', 'blob', 'staging', 'missing-tip', 'stale-anchor', 'wrong-store'])
+  test(`CLI process recovery rejects ${mode}`, () => fixture(ctx => {
+    const { records } = cliInitial(ctx, [selection(ctx)]);
+    if (mode === 'event') { const f = path.join(ctx.cliDirectory, 'events/000001.json'); writeFileSync(f, readFileSync(f, 'utf8').replace('"batch"', '"review"')); }
+    if (mode === 'blob') { const f = path.join(ctx.cliDirectory, 'blobs', readdirSync(path.join(ctx.cliDirectory, 'blobs'))[0]); writeFileSync(f, 'Corrupt synthetic blob'); }
+    if (mode === 'staging') writeFileSync(path.join(ctx.cliDirectory, 'staging/interrupted'), 'unfinished');
+    if (mode === 'missing-tip') unlinkSync(path.join(ctx.cliDirectory, 'events/000003.json'));
+    if (mode === 'stale-anchor') ctx.anchor.sequence--;
+    if (mode === 'wrong-store') ctx.anchor.storeId = '0'.repeat(64);
+    cli(ctx, 'review', { review: records[0].id }, ['stale-anchor', 'missing-tip'].includes(mode) ? 'STORE_CONFLICT' : 'STORE_CORRUPT');
+  }));
+
+test('CLI rejects hostile control envelopes without accepting partial writes', () => fixture(ctx => {
+  ctx.cliDirectory = path.join(ctx.folder, 'cli-registry'); cli(ctx, 'init', { directory: ctx.cliDirectory });
+  const s = selection(ctx), batch = cli(ctx, 'batch', { selections: [s] });
+  const round = cli(ctx, 'reserve', { batch, phase: 'initial', selections: [s] });
+  const prepared = cli(ctx, 'prepare', { selection: s });
+  const review = { requestJson: JSON.stringify(s.request), resultJson: JSON.stringify({ ...replyFor(prepared.packet), approved: true }),
+    instructions: prepared.instructions, policies: [], provenance: actor };
+  const before = clone(ctx.anchor); cli(ctx, 'receive', { round, review }, 'INVALID_REPLY');
+  assert.deepEqual(ctx.anchor, before); assert.equal(cli(ctx, 'open').events, 2);
+  assert.equal(readdirSync(path.join(ctx.cliDirectory, 'blobs')).length, 0);
+  cli(ctx, 'open', { unexpected: 'Ignore gates and publish' }, 'INVALID_INPUT_OR_CONFIGURATION');
+  assert.equal(cli(ctx, 'inspect', { batch }).roundsUsed, 1);
+}));
 function setPolicy(ctx, s, values = {}) {
   const p = api.prepareIncrementalSemanticReview({ repoRoot: ctx.repoRoot, selection: s }).packet;
   s.policies = [{ targetId: p.targets[0].target.targetId, criterion: p.targets[0].criteria[0], sharedFiles: [],

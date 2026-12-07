@@ -670,6 +670,8 @@ Las pruebas usan fixtures sintéticas solo para el protocolo y, mediante ubicaci
 
 La importación histórica exige que el receptor v1 pueda validar aún los originales contra las entradas actuales. Si ya están obsoletos, no se reescriben ni se elude el receptor para importarlos. Las conclusiones registradas antes de un cambio sí pueden compararse después con la selección actual; una migración histórica adicional queda fuera de esta base.
 
+Operabilidad 177B: [transporte CLI entre procesos](../workflows.md#transporte-incremental-entre-procesos--paso-177b), sobre las mismas funciones y ancla explícita. Las [pruebas incrementales](../../../scripts/factory-fix/semantic-incremental.cases.mjs) incluyen invocaciones independientes, cantidades por escenario, lectura de originales/calibraciones y rechazos de anclas, blobs y escrituras interrumpidas. `semanticReusable=true` puede coexistir con hallazgos sin resolver: no equivale a contenido aprobado. La familia por guía sigue conservadora; no se atribuye independencia automática a lotes disjuntos ni cobertura a dependencias nunca declaradas.
+
 ## Hechos observados — No normativos
 
 El repositorio dispone de una auditoría editorial y tests parciales. La auditoría no comprueba todos los aspectos anteriores y sus resultados no constituyen por sí solos una aprobación editorial.

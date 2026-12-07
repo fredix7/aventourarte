@@ -66,6 +66,28 @@ Usar las funciones locales de [semantic-incremental](../../scripts/factory-fix/s
 
 La operación de 177A almacena y planifica, no investiga, corrige, confirma hechos o publica. La validación con el piloto es histórica y offline; no autoriza repetir sus seis evaluaciones. Los registros de prueba e informes permanecen fuera del repositorio. La persistencia incremental aquí implementada no incorpora los handoffs de 178 ni altera RUNTIME_NOT_ISOLATED, realExecutionEnabled=false o los gates comerciales, económicos y de seguridad.
 
+### Transporte incremental entre procesos — Paso 177B
+
+La [CLI incremental](../../scripts/factory-semantic-incremental.mjs) transporta las mismas funciones de 177A: `node scripts/factory-semantic-incremental.mjs COMANDO control.json`, desde el checkout autorizado. Compilar con el tsconfig Factory existente a un directorio externo y proporcionar `FACTORY_FIX_OUT_DIR` y `NODE_PATH` al `node_modules` del checkout, igual que en el transporte v1; no compila ni ejecuta el host experimental. El fichero de control es del operador, nunca una respuesta o instrucción del evaluador. JSON UTF-8 regular, máximo 512 KiB, sin claves adicionales; las validaciones de dominio y límites de 177A permanecen.
+
+| Comando | Campos exactos del control, además de `directory` y `anchor` salvo excepción |
+| --- | --- |
+| `init` | Solo `directory` absoluto externo, nuevo o vacío; no recibe ancla |
+| `open` | Ninguno adicional; comprueba el journal, no sustituye la lectura de blobs |
+| `prepare` | Solo `selection`, sin directorio ni ancla; devuelve paquete, instrucciones y bindings actuales |
+| `batch` | `selections` |
+| `reserve` | `batch`, `phase`, `selections` |
+| `receive` | `round`, `review` con los originales y metadatos de `HistoricalSemanticInput` |
+| `assessment` | `review`, `findingId`, `severity`, `reason`, `provenance` |
+| `checkpoint` | `batch`, `selections`, `provenance`, `reason` |
+| `inspect` | `batch` |
+| `review` | `review` (hash del evento aceptado); recupera blobs originales y calibraciones |
+| `plan` | `selection`, `asOf` explícito `AAAA-MM-DD` |
+
+Los tipos de `selection`, políticas, procedencia, fases y ancla son los [contratos existentes](../../scripts/factory-fix/semantic-incremental-contracts.ts), sin otro schema semántico. Salvo `prepare`, stdout devuelve `{anchor,result}`. Conservar cada salida íntegra en un archivo externo nuevo y verificarla antes de avanzar el ancla autorizada; no redirigir sobre el único comprobante previo ni aceptar un ancla proporcionada por el revisor. En PowerShell 5, evitar la redirección que convierte la salida a UTF-16: capturar los bytes de stdout con Node y guardarlos sin sobrescritura, en UTF-8 sin BOM. Tras una mutación, usar exactamente el ancla devuelta en la siguiente invocación. Errores emiten únicamente un código por stderr y exit 1. Si se pierde la salida después de escribir, el ancla anterior puede quedar obsoleta: detenerse para reconciliación humana, sin escoger automáticamente el último evento ni reiniciar el registro. `open` verifica journal/ancla; `review` y `plan` verifican además los blobs utilizados.
+
+La familia conservadora de 177A también bloquea el segundo lote realmente independiente de una misma guía hasta un checkpoint sobre su alcance. Es una fricción conocida, no prueba de que ambos lotes sean la misma tarea; esta CLI no distingue automáticamente independencia ni modifica el contador. Distinguirlos sin permitir subdivisiones artificiales requiere una propuesta separada de identidad y continuidad de lotes, con aprobación previa. Las dependencias declaradas anteriormente siguen comprobándose aunque se omitan después. Una dependencia material nunca declarada no puede inferirse de esta prueba; el operador debe completar el contexto antes de afirmar cobertura. Las fixtures sintéticas demuestran transporte, selectividad e integridad, no calidad de evaluaciones reales.
+
 ## ACTIVE — Conservación mínima de artefactos
 
 PROC-004, aprobado en 173D-L3 el 2026-12-06, establece la conservación al cerrar cada tarea. Mantener el entregable final, alcance y versión de origen, fragmentos materiales mínimos, sus condiciones y límites, y hashes que permitan cotejarlo. Las [evidencias portables](examples/README.md#evidencias-portables-y-procedencia) ilustran cómo conservar justificación sin incorporar informes completos, capturas o logs a Git. Revisar secretos, configuración privada y datos personales innecesarios antes de incorporar evidencia; no publicar su contenido por el mero hecho de estar en un archivo de trabajo.
