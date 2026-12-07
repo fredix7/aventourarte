@@ -164,4 +164,21 @@ describe('GuideViewerComponent gastronomy accessibility', () => {
     select('Pescetariano');
     expect(cards().map(card => card.querySelector('h4')!.id)).toEqual([ids[0], ids[2]]);
   });
+
+  it('keeps an absent food profile unconfirmed and never promotes it to a compatible quick pick', () => {
+    const dish = { nombre: 'Receta sin perfil', descripcion: 'Preparación que puede variar.' };
+    fixture.componentInstance.guide = { nombre: 'Prueba', path: 'fixture',
+      secciones: [{ titulo: 'Gastronomía', platos: [dish] }] };
+    fixture.componentInstance.tabs = fixture.componentInstance.buildGuideTabs();
+    fixture.detectChanges();
+    const warning = cards()[0].querySelector('.unknown-profile')!;
+    expect(warning.textContent).toContain('Preferencias por confirmar');
+    expect(warning.textContent).toContain('no está confirmada');
+    expect(warning.textContent).toContain('Consulta los ingredientes y la preparación con el establecimiento.');
+    expect(cards()[0].querySelector('.dish-food-preference-badge')).toBeNull();
+    select('Vegano');
+    expect(fixture.componentInstance.gastronomyFilterState(dish)).toBe('unknown');
+    expect(root.querySelector('.quick-pick')).toBeNull();
+    expect(cards()[0].querySelector('.unknown-profile')).not.toBeNull();
+  });
 });

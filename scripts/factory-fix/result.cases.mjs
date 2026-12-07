@@ -221,6 +221,54 @@ synthetic('captured result never claims a later filesystem freshness check', ctx
 synthetic('ACTIVE violation returns BLOCKED', ({ snapshot: s }) => {
   blocked(prepared(s, update(s, ['secciones', 4, 'lugares', 0, 'descripcion'], '💡 Consejo AvenTourArte: Texto\n🍴 Qué pedir sí o sí: Texto')), 'ACTIVE_CONFLICT');
 }, municipal);
+
+const qa175 = require(path.join(outDir, 'src/app/shared/guide-factory-runner.js')).runFactoryQa;
+for (const [text, category] of [
+  ['Tarifa 2026: 20 RON.', 'temporal-context'],
+  ['No se ha podido verificar', 'language-context']
+]) synthetic(`175B contextual ${category} stays READY with a scoped warning in QA handoff`, ctx => {
+  const s = ctx.snapshot;
+  const r = unchanged(ctx, () => prepared(s, update(s, ['descripcion'], text))); ready(r);
+  assert.equal(r.activeValidation.status, 'VALID');
+  assert.deepEqual(r.qaHandoff.reviewContext, { scope: 'targets', targets: ['descripcion'] });
+  const data = plain(guideTree(readCandidateRoot(s, r.candidateText)));
+  const scoped = qa175(data, r.qaHandoff.reviewContext, 'generic');
+  assert.equal(scoped.status, 'LISTA_CON_AVISOS');
+  assert.deepEqual(scoped.counts, { blockers: 0, errors: 0, warnings: 1, info: 0 });
+  assert.equal(scoped.issues[0].category, category);
+  assert.equal(r.diagnostics.persistence, 'NOT_ATTEMPTED');
+  assert.equal(r.diagnostics.qaExecuted, false);
+  // Full-guide historical debt remains visible independently of the exact change.
+  assert.ok(qa175(data, { scope: 'guide' }, 'generic').counts.errors > 0);
+});
+
+for (const text of ['Fuentes revisadas para esta guía', 'Fecha de verificación de esta guía',
+  'No se ha revisado todavía el perfil alimentario de esta ficha']) {
+  synthetic(`175B explicit internal marker is blocked before persistence: ${text}`, ctx => {
+    const s = ctx.snapshot;
+    // The syntax-only candidate can represent text; it grants no editorial approval.
+    const op = update(s, ['descripcion'], text);
+    const candidate = buildCandidate({ snapshot: s, operations: [wire(s, op)] });
+    assert.ok(candidate.candidateText.includes(text));
+    unchanged(ctx, () => blocked(prepared(s, op), 'ACTIVE_CONFLICT'));
+  });
+}
+
+for (const text of ['El edificio conserva un modelo arquitectónico de 1798.',
+  'Las obras de Matisse son de 1905. Los horarios pueden variar según la temporada.']) {
+  synthetic(`175B legitimate history and terminology remain editable: ${text}`, ctx => {
+    const s = ctx.snapshot, r = unchanged(ctx, () => prepared(s, update(s, ['descripcion'], text))); ready(r);
+    const data = plain(guideTree(readCandidateRoot(s, r.candidateText)));
+    assert.equal(qa175(data, r.qaHandoff.reviewContext, 'generic').status, 'APROBADA');
+  });
+}
+
+synthetic('175B warning context cannot authorize a different property', ({ snapshot: s }) => {
+  const m = manifest(s, request(s, [update(s, ['descripcion'], 'Tarifa 2026: 20 RON.')]));
+  const p = proposals(m);
+  p[0].operation = wire(s, update(s, ['info', 'telefono'], 'new'));
+  blocked(prepare(s, m, p), 'ACTION_BINDING_MISMATCH');
+});
 synthetic('missing evidence returns BLOCKED', ({ snapshot: s }) => {
   const req = request(s, [update(s, ['info', 'telefono'], 'new')]); evidence(req); const m = manifest(s, req), p = proposals(m);
   p[0].evidenceIds = []; blocked(prepare(s, m, p), 'EVIDENCE_REQUIRED');
@@ -544,6 +592,22 @@ synthetic('consistency checker attaches the known action and target to its real 
 const realIdentities = listFactoryGuideSourceIdentities({ repoRoot: projectRoot });
 const realBefore = new Map(realIdentities.map(i => [i.sourcePath, readFileSync(path.join(projectRoot, i.sourcePath))]));
 const realSnapshot = identity => buildGuideSnapshot({ repoRoot: projectRoot, sourceIdentity: identity });
+test('175B all 116 inherited errors survive independent in-memory edits and exact QA handoff', () => {
+  let errors = 0, guidesWithDebt = 0;
+  for (const identity of realIdentities) {
+    const s = realSnapshot(identity), before = plain(guideTree(s.root));
+    const old = qa175(before, { scope: 'guide' }, identity.ruleSet);
+    if (!old.counts.errors) continue;
+    guidesWithDebt++; errors += old.counts.errors;
+    const r = prepared(s, update(s, ['descripcion'], before.descripcion + ' ')); ready(r);
+    assert.deepEqual(r.qaHandoff.reviewContext, { scope: 'targets', targets: ['descripcion'] });
+    const after = plain(guideTree(readCandidateRoot(s, r.candidateText)));
+    assert.equal(qa175(after, r.qaHandoff.reviewContext, identity.ruleSet).status, 'APROBADA');
+    assert.deepEqual(qa175(after, { scope: 'guide' }, identity.ruleSet).issues, old.issues);
+    assert.deepEqual(readFileSync(path.join(projectRoot, identity.sourcePath)), realBefore.get(identity.sourcePath));
+  }
+  assert.equal(guidesWithDebt, 10); assert.equal(errors, 116);
+});
 const jerezIdentity = realIdentities.find(i => i.guidePath.endsWith('/jerez-de-la-frontera'));
 const jerez = () => realSnapshot(jerezIdentity);
 const sectionSteps = (s, prefix) => ['secciones', getSnapshotNode(s, [{ property: 'secciones' }]).elements.findIndex(n => n.properties.some(p => p.name === 'titulo' && p.node.nodeKind === 'string' && p.node.value.startsWith(prefix)))];

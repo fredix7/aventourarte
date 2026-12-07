@@ -110,6 +110,8 @@ test('real stdio MCP handshake, exactly two tools and QA equivalence with the la
     for (const [name, input, expectedKind] of [
       ['municipal guide', { guidePath: municipal, context: { scope: 'guide' } }],
       ['generic guide', { guidePath: generic, context: { scope: 'guide' } }],
+      ['contextual warning', { guidePath: generic, context: { scope: 'targets',
+        targets: ['secciones[2].subsecciones[0].lugares[2].horario'] } }],
       ['targets', { guidePath: municipal, context: { scope: 'targets', targets: ['secciones[3].platos[2]'] } }],
       ['empty targets', { guidePath: generic, context: { scope: 'targets', targets: [] } }],
       ['Rio', { guidePath: 'america/sudamerica/brasil/rio-de-janeiro', context: { scope: 'guide' } }],
@@ -126,6 +128,16 @@ test('real stdio MCP handshake, exactly two tools and QA equivalence with the la
         assert.notEqual(actual.isError, true, 'valid channel errors are not launcher failures');
         if (expectedKind) assert.equal(payload.error.kind, expectedKind);
         else assert.equal(payload.ok, true);
+        if (name === 'contextual warning') {
+          assert.equal(payload.execution.result.status, 'LISTA_CON_AVISOS');
+          assert.deepEqual(payload.execution.result.counts, { blockers: 0, errors: 0, warnings: 1, info: 0 });
+          assert.equal(payload.execution.result.issues[0].category, 'temporal-context');
+        }
+        if (name === 'Rio') {
+          assert.equal(payload.execution.result.status, 'REQUIERE_CORRECCIONES');
+          assert.equal(payload.execution.result.counts.errors, 6);
+          assert.ok(payload.execution.result.issues.every(issue => issue.category === 'gastronomy'));
+        }
       });
     }
   });

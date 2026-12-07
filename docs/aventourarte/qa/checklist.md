@@ -570,6 +570,32 @@ Las [pruebas locales](../../../scripts/factory-editorial-audit.test.mjs) verific
 
 Uso local tras compilar los módulos existentes a una carpeta temporal externa: `FACTORY_FIX_OUT_DIR=<salida-compilada> node scripts/factory-editorial-audit.mjs`. Emite JSON por stdout; no escribe artefactos, llama modelos ni cambia guías. No exige nuevas dependencias, servicio o suscripción. Conservar únicamente el entregable/evidencia material según PROC-004; no almacenar logs completos en Git.
 
+### Verificación de consumidores y deuda observada — Paso 175B
+
+La ampliación de 175A conserva el runner y el contrato QA/MCP. Los WARNING `temporal-context` y `language-context` se presentan en QA con el contexto derivado del handoff; no son errores de `active-validation`. El handoff contiene alcance y precondiciones, no resultados QA. Los marcadores internos inequívocos sí impiden preparar un cambio que los introduzca. El candidate representa sintaxis, no aprobación editorial; la QA posterior requiere escritura confirmada. Las pruebas de [result](../../../scripts/factory-fix/result.cases.mjs) evalúan el candidato en memoria con ese contexto y comprueban la preservación de permisos, sin escritura ni acreditación de QA post-write; las de [MCP](../../../scripts/factory-qa-mcp.test.mjs) comprueban transporte fiel de avisos y errores, sin cambiar schemas ni gates.
+
+Una modificación legítima sobre un campo independiente no exige corregir toda la deuda de la guía. La QA scoped conserva su alcance, mientras la QA completa sigue mostrando la deuda: no se silencia, rebaja ni considera corregida. Los invariantes afectados conservan su contexto estructural existente; una selección QA más amplia no concede autorización de escritura. No se amplían los límites del Fixer.
+
+Inventario de los 116 ERROR observados en 175A y conservados en 175B, con guías idénticas a `f2396e87094b3668c6ef22ae12740c05f13b9433`:
+
+| Destino | EDIT-007: perfilAlimentario ausente | EDIT-008: orden de bloques presentes | Total | Publicado |
+| --- | ---: | ---: | ---: | --- |
+| San Fernando | 14 | 9 | 23 | Sí |
+| Sanlúcar de Barrameda | 10 | 0 | 10 | Sí |
+| Trebujena | 16 | 0 | 16 | Sí |
+| Vejer de la Frontera | 9 | 0 | 9 | Sí |
+| Almensilla | 0 | 2 | 2 | Sí |
+| Coria del Río | 0 | 11 | 11 | Sí |
+| Mairena del Aljarafe | 10 | 0 | 10 | Sí |
+| Roma/Vaticano | 17 | 0 | 17 | Sí |
+| Bucarest | 12 | 0 | 12 | Sí |
+| Río de Janeiro | 6 | 0 | 6 | No |
+| **Total** | **94** | **22** | **116** | **110 públicos + 6 Río** |
+
+Naturaleza: los 94 diagnósticos de `validateGastronomyFoodProfiles` indican ausencia del campo, no perfil malformado ni composición/alérgenos incorrectos demostrados. Los 22 de `validateSpanishMunicipalRestaurantEditorialBlocks` indican orden incorrecto de marcadores existentes, no bloques obligatorios ausentes ni duplicación acreditada. Cádiz, Chipiona, Jerez, Rota, Lebrija, Copenhague, Malmö y Malta no aportan ERROR a este inventario. Los diez WARNING temporales de Copenhague (9) y Malmö (1) permanecen separados. No se declara ningún hallazgo falso positivo ni se aprueba una migración de las guías.
+
+El mensaje público del visor sobre el perfil pendiente se sustituye por «La compatibilidad de este plato con tus preferencias alimentarias no está confirmada. Consulta los ingredientes y la preparación con el establecimiento». Conserva incertidumbre, sin describir trabajo interno ni garantizar ausencia de alérgenos o compatibilidad. La [regresión del visor](../../../src/app/components/guide-viewer/guide-viewer.accessibility.spec.ts) exige mantener el estado desconocido y no promocionar la ficha a recomendación compatible. El detector conserva el texto antiguo como caso negativo; la nueva lectura de componentes comprueba que la coincidencia pública desaparece, sin desactivar la regla.
+
 ## Hechos observados — No normativos
 
 El repositorio dispone de una auditoría editorial y tests parciales. La auditoría no comprueba todos los aspectos anteriores y sus resultados no constituyen por sí solos una aprobación editorial.

@@ -98,7 +98,6 @@ test('static report covers 18 catalogued guides, 17 public, leaves Rio unpublish
     ['infoGeneral.conduccion']);
   assert.equal(report.guides.find(guide => guide.path.endsWith('rio-de-janeiro')).unmappedStringLocations.length, 2);
   for (const input of report.inputHashes) assert.equal(hash(readFileSync(input.path)), input.sha256);
-  assert.ok(report.components.issues.some(issue => issue.location.includes('guide-viewer.component.html')
-    && issue.category === 'internal-language'));
+  assert.deepEqual(report.components.issues, []);
   assert.ok(report.components.candidates.every(issue => issue.severity === 'WARNING'));
 });
