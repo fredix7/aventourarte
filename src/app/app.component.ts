@@ -14,9 +14,4 @@ import { CommonModule } from '@angular/common';
 })
 export class AppComponent {
   treeData: TravelNode[] = TRAVEL_TREE;
-  selectedPlace: string = '';
-
-  onSelected(node: TravelNode) {
-    this.selectedPlace = node.nombre;
-  }
 }
