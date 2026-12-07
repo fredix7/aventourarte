@@ -9,7 +9,10 @@ import {
   validateGastronomyFoodProfiles,
   validatePublishedInternalLanguage,
   validateGuideTechnicalUrls,
-  validateGuideImageReferences
+  validateGuideImageReferences,
+  collectPublishedGuideText,
+  validatePublishedTemporalReferences,
+  validatePublishedLanguageCandidates
 } from './guide-factory-rules';
 
 export type FactoryQaRuleSet = 'generic' | 'spanish-municipal';
@@ -57,7 +60,9 @@ export function runFactoryQa(
     ...validateGastronomyFoodProfiles(guide, context),
     ...validatePublishedInternalLanguage(guide, context),
     ...validateGuideTechnicalUrls(guide, context),
-    ...validateGuideImageReferences(guide, context)
+    ...validateGuideImageReferences(guide, context),
+    ...validatePublishedTemporalReferences(collectPublishedGuideText(guide, context)),
+    ...validatePublishedLanguageCandidates(collectPublishedGuideText(guide, context))
   );
   return buildFactoryQaResult(issues);
 }

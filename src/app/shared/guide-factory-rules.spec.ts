@@ -16,6 +16,10 @@ import {
   validateGuideItineraryStructure,
   validateGastronomyFoodProfiles,
   validatePublishedInternalLanguage,
+  collectPublishedGuideText,
+  validatePublishedTextSurfaces,
+  validatePublishedTemporalReferences,
+  validatePublishedLanguageCandidates,
   validateGuideTechnicalUrls,
   validateGuideImageReferences
 } from './guide-factory-rules';
@@ -729,6 +733,91 @@ describe('validateSpanishMunicipalRestaurantEditorialBlocks', () => {
   });
 });
 
+describe('175A public editorial surfaces', () => {
+  const full = { scope: 'guide' } as const;
+  const phrase = 'Fuentes revisadas para esta guía';
+  const target = 'secciones[0].lugares[0].puntosPracticos[1].telefono';
+
+  for (const field of ['nombre', 'titulo', 'descripcion', 'contenido', 'dia', 'horario', 'precio',
+    'precioOrientativo', 'fecha', 'acceso', 'direccion', 'telefono', 'web', 'reserva']) {
+    it(`detects internal process text on public ${field}, not just descriptions`, () => {
+      expect(validatePublishedInternalLanguage({ [field]: phrase }, full))
+        .toEqual([jasmine.objectContaining({ category: 'internal-language', location: field })]);
+    });
+  }
+  it('keeps secondary targets separate from parents and siblings, including phone notes', () => {
+    const guide = { descripcion: phrase, secciones: [{ lugares: [{ descripcion: phrase,
+      puntosPracticos: [{ telefono: phrase }, { telefono: `Taquilla: +34 955 123 456 (${phrase})` }]
+    }] }] };
+    expect(validatePublishedInternalLanguage(guide, { scope: 'targets', targets: [target] }))
+      .toEqual([jasmine.objectContaining({ location: target })]);
+    expect(collectPublishedGuideText(guide, { scope: 'targets', targets: [] })).toEqual([]);
+  });
+  it('covers general information, related names, recursive subsections and itinerary zones', () => {
+    const guide = { infoGeneral: { visado: phrase }, guiaRelacionada: { nombre: phrase, path: phrase },
+      secciones: [{ subsecciones: [{ subsecciones: [{ contenido: phrase }] }],
+        itinerario: [{ dia: phrase, zonas: [{ lugares: [{ descripcion: phrase }] }] }] }] };
+    expect(validatePublishedInternalLanguage(guide, full).map(issue => issue.location)).toEqual([
+      'infoGeneral.visado', 'secciones[0].subsecciones[0].subsecciones[0].contenido',
+      'secciones[0].itinerario[0].dia', 'secciones[0].itinerario[0].zonas[0].lugares[0].descripcion',
+      'guiaRelacionada.nombre'
+    ]);
+  });
+  it('does not inspect URL paths or private evidence as published prose', () => {
+    expect(validatePublishedInternalLanguage({ web: 'https://example.org/pendiente de comprobar',
+      evidencia: { descripcion: phrase }, source: phrase, foto: phrase }, full)).toEqual([]);
+  });
+  it('preserves frozen photographs, checks, relationships and inventories without inferring experience', () => {
+    const guide = Object.freeze({ foto: 'cld:foto', check: true,
+      inventario: Object.freeze(['foto']), guiaRelacionada: Object.freeze({ nombre: 'Otro lugar', path: 'otro' }),
+      descripcion: 'Conserva una maqueta del modelo histórico.' });
+    const before = JSON.stringify(guide);
+    expect(validatePublishedInternalLanguage(guide, full)).toEqual([]);
+    expect(validatePublishedTemporalReferences(collectPublishedGuideText(guide, full))).toEqual([]);
+    expect(JSON.stringify(guide)).toBe(before);
+  });
+  for (const text of ['modelo arquitectónico', 'QA es la sigla de una colección histórica',
+    'El museo explica la IA.', 'La auditoría del tribunal se conserva en el archivo.',
+    'Los horarios pueden variar según la temporada.', 'Una parada breve.', '']) {
+    it(`does not judge isolated terminology, length or real variability: ${text}`, () => {
+      expect(validatePublishedTextSurfaces([{ location: 'contenido', text }])).toEqual([]);
+    });
+  }
+  it('checks component and accessible text through the same rules without changing QA severities', () => {
+    expect(validatePublishedTextSurfaces([{ location: 'component.html:4',
+      text: 'No se ha revisado todavía el perfil alimentario de esta ficha' }]))
+      .toEqual([jasmine.objectContaining({ severity: 'ERROR', location: 'component.html:4' })]);
+  });
+  for (const text of ['La tarifa de 2026 es de 20 RON.', 'Edición 2027: programación anunciada.',
+    'La función del 11 de diciembre de 2026 está cancelada.', 'Revisado el 17/11/2026']) {
+    it(`requests contextual review without declaring obsolescence: ${text}`, () => {
+      expect(validatePublishedTemporalReferences([{ location: 'precio', text }]))
+        .toEqual([jasmine.objectContaining({ severity: 'WARNING', category: 'temporal-context' })]);
+    });
+  }
+  it('keeps ambiguous process phrases as contextual warnings outside Fixer errors', () => {
+    const surfaces = [{ location: 'contenido', text: 'No se ha podido verificar' }];
+    expect(validatePublishedTextSurfaces(surfaces)).toEqual([]);
+    expect(validatePublishedLanguageCandidates(surfaces))
+      .toEqual([jasmine.objectContaining({ severity: 'WARNING', category: 'language-context' })]);
+  });
+  for (const text of ['El Ministerio ocupa el palacio desde 1973. Napoleón se alojó en 1798.',
+    'Fiesta cada agosto.', 'De abril a octubre.', 'El museo fue inaugurado el 11 de diciembre de 1900.',
+    'Descubierta en 1995 durante las obras del teatro.', 'Las obras de Matisse son de 1905.',
+    'Su primera edición se celebró en 1948.', 'Permaneció cerrado y reabrió en 2021.',
+    'Obtuvo una estrella Michelin en la edición de 2023.',
+    'Actualmente alberga una colección.', 'Acceso gratuito los domingos con reserva.']) {
+    it(`preserves history, cycles and unproven temporal language: ${text}`, () => {
+      expect(validatePublishedTemporalReferences([{ location: 'contenido', text }])).toEqual([]);
+    });
+  }
+  it('keeps temporal review within the selected property', () => {
+    const guide = { precio: 'Tarifa 2026: 20 RON.' };
+    expect(validatePublishedTemporalReferences(collectPublishedGuideText(guide,
+      { scope: 'targets', targets: ['horario'] }))).toEqual([]);
+  });
+});
+
 describe('scoped Spanish municipal rules', () => {
   const fullGuide: FactoryReviewContext = { scope: 'guide' };
   const targets = (...locations: string[]): Extract<FactoryReviewContext, { scope: 'targets' }> =>
@@ -1430,11 +1519,11 @@ describe('validatePublishedInternalLanguage', () => {
     }
   });
 
-  it('does not scan a sibling field when the target is technical', () => {
+  it('checks a rendered web fallback without scanning its sibling description', () => {
     const guide = { secciones: [{ lugares: [{ web: phrase, descripcion: phrase }] }] };
     expect(validatePublishedInternalLanguage(guide, {
       scope: 'targets', targets: ['secciones[0].lugares[0].web']
-    })).toEqual([]);
+    })).toEqual([jasmine.objectContaining({ location: 'secciones[0].lugares[0].web' })]);
   });
 
   for (const field of ['nombre', 'titulo', 'descripcion', 'contenido', 'dia', 'horario', 'precio',
@@ -1466,7 +1555,7 @@ describe('validatePublishedInternalLanguage', () => {
     ]);
   });
 
-  for (const field of ['web', 'reserva', 'maps', 'mapaUrl', 'telefono', 'foto', 'flag', 'flag2',
+  for (const field of ['maps', 'mapaUrl', 'foto', 'flag', 'flag2',
     'background', 'path', 'bgPos', 'bgPosMobile', 'bgSize', 'bgSizeMobile', 'flagSize',
     'flagSizeMobile', 'id', 'otroCampo', 'duracion']) {
     it(`ignores technical or unlisted string field ${field}`, () => {

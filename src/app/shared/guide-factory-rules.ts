@@ -437,13 +437,16 @@ const INTERNAL_LANGUAGE_PATTERNS = [
   'el agente ha determinado',
   'Codex ha detectado',
   'durante la auditoría de esta guía',
-  'esta guía ha sido generada por ChatGPT'
+  'esta guía ha sido generada por ChatGPT',
+  'fuentes revisadas para esta guía',
+  'fecha de verificación de esta guía',
+  'no se ha revisado todavía el perfil alimentario de esta ficha'
 ].map(phrase => new RegExp(
   `(?:^|[^\\p{L}\\p{N}_])${normalizePublishedText(phrase)}(?=$|[^\\p{L}\\p{N}_])`, 'u'
 ));
 const PUBLISHED_TEXT_FIELDS = [
   'nombre', 'titulo', 'descripcion', 'contenido', 'dia', 'horario', 'precio',
-  'precioOrientativo', 'fecha', 'acceso', 'direccion'
+  'precioOrientativo', 'fecha', 'acceso', 'direccion', 'telefono', 'web', 'reserva'
 ] as const;
 const PUBLISHED_GENERAL_INFO_FIELDS = [
   'idioma', 'moneda', 'hora', 'internet', 'electricidad', 'pasaporte', 'visado', 'vacunas'
@@ -456,12 +459,18 @@ const RESERVATION_TYPES = {
   entradas: true, mesa: true, visita: true, inscripcion: true, 'pases-atracciones': true
 } satisfies Record<TipoReserva, true>;
 
-/** Examina solo campos publicados conocidos, con alcance explícito por propiedad. */
-export function validatePublishedInternalLanguage(
+export interface PublishedTextSurface {
+  readonly location: string;
+  readonly text: string;
+  readonly item?: string;
+}
+
+/** Inventario de apariciones conocidas; no convierte campos privados en texto público. */
+export function collectPublishedGuideText(
   guide: unknown,
   context: FactoryReviewContext
-): FactoryQaIssue[] {
-  const issues: FactoryQaIssue[] = [];
+): PublishedTextSurface[] {
+  const surfaces: PublishedTextSurface[] = [];
   const ancestors = new WeakSet<object>();
   const childLocation = (parent: string, field: string) => parent ? `${parent}.${field}` : field;
   const inspectText = (object: Record<string, unknown>, location: string, fields: readonly string[]) => {
@@ -469,12 +478,11 @@ export function validatePublishedInternalLanguage(
       const value = object[field];
       const propertyLocation = childLocation(location, field);
       if (typeof value !== 'string' || !isFactoryLocationInScope(context, propertyLocation)) continue;
-      const normalized = normalizePublishedText(value);
-      if (!INTERNAL_LANGUAGE_PATTERNS.some(pattern => pattern.test(normalized))) continue;
-      issues.push({
-        severity: 'ERROR', category: 'internal-language', location: propertyLocation,
+      // web/reserva pueden mostrarse como texto de fallback; no examinar URLs como prosa.
+      if ((field === 'web' || field === 'reserva') && /^[a-z][a-z0-9+.-]*:/i.test(value)) continue;
+      surfaces.push({
+        text: value, location: propertyLocation,
         ...(typeof object['nombre'] === 'string' ? { item: object['nombre'] } : {}),
-        detail: 'El contenido publicado expone lenguaje interno del proceso de creación, investigación o validación.'
       });
     }
   };
@@ -498,7 +506,67 @@ export function validatePublishedInternalLanguage(
     ancestors.delete(object);
   };
   visit(guide, '');
-  return issues;
+  return surfaces;
+}
+
+/** Mismo detector para datos públicos y literales extraídos estáticamente de componentes. */
+export function validatePublishedTextSurfaces(
+  surfaces: readonly PublishedTextSurface[]
+): FactoryQaIssue[] {
+  return surfaces.filter(surface => INTERNAL_LANGUAGE_PATTERNS.some(pattern =>
+    pattern.test(normalizePublishedText(surface.text))
+  )).map(surface => ({
+    severity: 'ERROR', category: 'internal-language', location: surface.location,
+    ...(surface.item !== undefined ? { item: surface.item } : {}),
+    detail: 'El contenido publicado expone lenguaje interno del proceso de creación, investigación o validación.'
+  }));
+}
+
+export function validatePublishedInternalLanguage(
+  guide: unknown,
+  context: FactoryReviewContext
+): FactoryQaIssue[] {
+  return validatePublishedTextSurfaces(collectPublishedGuideText(guide, context));
+}
+
+/** RES-007: candidatos por aparición, nunca diagnóstico automático de caducidad.
+ * No usa el reloj, TTL, palabras aisladas ni todos los años como supuestos errores.
+ * La historia, ciclos y ediciones necesarios se conservan; decidir vigencia exige evidencia.
+ */
+export function validatePublishedTemporalReferences(
+  surfaces: readonly PublishedTextSurface[]
+): FactoryQaIssue[] {
+  return surfaces.filter(surface => {
+    const text = normalizePublishedText(surface.text);
+    return /\b(?:verificado|comprobado|revisado|actualizado) (?:el |a |en )?\d{1,4}[ /.-]/u.test(text)
+      || surface.text.split(/[.!?;\n]+/u).map(normalizePublishedText).some(sentence =>
+        // No «obras» aislado (puede ser arte), ni historia de cierres/inauguraciones.
+        /\b(?:tarifas?|horarios?) (?:de |para |en )?(?:19|20)\d{2}\b/u.test(sentence)
+        || /\b(?:19|20)\d{2}\b/u.test(sentence) && (
+          /\b(?:anuncia|anunciad[oa]|previst[oa]|programad[oa])\b/u.test(sentence)
+          || /\besta(?:n)? cancelad[oa]s?\b/u.test(sentence)
+          || /\b(?:esta|permanece|estara) cerrad[oa]\b/u.test(sentence)
+        )
+      );
+  }).map(surface => ({
+    severity: 'WARNING', category: 'temporal-context', location: surface.location,
+    ...(surface.item !== undefined ? { item: surface.item } : {}),
+    detail: 'Referencia operativa fechada o fecha de revisión: clasificar su función y verificar aplicabilidad; no demuestra caducidad ni autoriza retirar la fecha.'
+  }));
+}
+
+/** Expresiones que requieren contexto: no se convierten en ERROR del Fixer. */
+export function validatePublishedLanguageCandidates(
+  surfaces: readonly PublishedTextSurface[]
+): FactoryQaIssue[] {
+  return surfaces.filter(surface =>
+    /\b(?:no se ha podido (?:verificar|confirmar)|pendiente de (?:verificar|comprobar)|hemos (?:verificado|comprobado)|requiere revision|nivel de confianza)\b/u
+      .test(normalizePublishedText(surface.text))
+  ).map(surface => ({
+    severity: 'WARNING', category: 'language-context', location: surface.location,
+    ...(surface.item !== undefined ? { item: surface.item } : {}),
+    detail: 'Posible metatexto de investigación o revisión: confirmar su función en contexto antes de declarar un incumplimiento.'
+  }));
 }
 
 /** Valida referencias y tipos prácticos del producto, solo dentro del alcance explícito. */

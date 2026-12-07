@@ -24,6 +24,15 @@ describe('runFactoryQa', () => {
     expect(result).toEqual({ status: 'APROBADA', counts: { blockers: 0, errors: 0, warnings: 0, info: 0 }, issues: [] });
     expect(Object.keys(result).sort()).toEqual(['counts', 'issues', 'status']);
   });
+  it('reports dated operational claims as warnings, not errors or automatic updates', () => {
+    const guide = { precio: 'Tarifa 2026: 20 RON.' };
+    const result = runFactoryQa(guide, fullGuide, 'generic');
+    expect(result.status).toBe('LISTA_CON_AVISOS');
+    expect(result.counts).toEqual({ blockers: 0, errors: 0, warnings: 1, info: 0 });
+    expect(result.issues[0].category).toBe('temporal-context');
+    expect(runFactoryQa(guide, targets(), 'generic').issues).toEqual([]);
+    expect(runFactoryQa(guide, targets('horario'), 'generic').issues).toEqual([]);
+  });
   it('aggregates errors and counts without reinterpreting the result', () => {
     const result = runFactoryQa(genericIssuesGuide(), fullGuide, 'generic');
     expect(result.status).toBe('REQUIERE_CORRECCIONES');
