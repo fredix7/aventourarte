@@ -333,6 +333,18 @@ test('ordinary strings preserve Unicode, emoji, interpolation-looking text and m
   const s = snapshot(ctx); assert.equal(node(s, rootProperty(s, 'descripcion')).value, malicious);
 }));
 
+test('secondary entities retain exact identities, nested locators and ambiguity protection', () => withFixture(ctx => {
+  const s = snapshot(ctx), points = rootProperty(s, 'puntosPracticos');
+  rejectsCode(() => element(s, points, exact('nombre', 'Sala')), 'TARGET_AMBIGUOUS');
+  const refs = listChildTargets({ snapshot: s, parentRef: points });
+  assert.notEqual(refs[0].targetId, refs[1].targetId);
+  for (const ref of refs) {
+    roundtrip(s, ref);
+    for (const field of ['telefono', 'reserva', 'tipoReserva']) property(s, ref, field);
+  }
+  assert.equal(node(s, property(s, refs[0], 'tipoReserva')).value, 'visita');
+}, guideSource("puntosPracticos: [{ nombre: 'Sala', telefono: '+34900111222', reserva: 'https://example.test/a', tipoReserva: 'visita' as const }, { nombre: 'Sala', telefono: '+34900333444', reserva: 'mailto:info@example.test', tipoReserva: 'entradas' as const }]")));
+
 const typeImport = "import type { TipoReserva } from '../shared/practical-info';\n";
 test('recursive const wrappers preserve logical fingerprints and complete locator spans', () => withFixture(ctx => {
   const s = snapshot(ctx), payload = rootProperty(s, 'payload');

@@ -8,8 +8,19 @@
 
 # Node
 /node_modules
-npm-debug.log
-yarn-error.log
+
+# Playwright artifacts
+.playwright-mcp/
+playwright-report/
+test-results/
+blob-report/
+
+# Local logs and temporary tool output
+*.log
+*.tmp
+*.temp
+*.tsbuildinfo
+*~
 
 # IDEs and editors
 .idea/
@@ -30,9 +41,14 @@ yarn-error.log
 
 # Miscellaneous
 /.angular/cache
+**/.dev.vars
+**/.wrangler/
+.env
+.env.*
 .sass-cache/
 /connect.lock
 /coverage
+/maintenance-report
 /libpeerconnection.log
 testem.log
 /typings

@@ -9,6 +9,7 @@ import { TREBUJENA_GUIDE } from '../guides/europa/espana/andalucia/cadiz/trebuje
 import { VEJER_GUIDE } from '../guides/europa/espana/andalucia/cadiz/vejer.guide';
 import { ALMENSILLA_GUIDE } from '../guides/europa/espana/andalucia/sevilla/almensilla.guide';
 import { CORIA_GUIDE } from '../guides/europa/espana/andalucia/sevilla/coria.guide';
+import { LEBRIJA_GUIDE } from '../guides/europa/espana/andalucia/sevilla/lebrija.guide';
 import { MAIRENA_ALJARAFE_GUIDE } from '../guides/europa/espana/andalucia/sevilla/mairena-aljarafe.guide';
 import { COPENHAGUE_GUIDE } from '../guides/europa/dinamarca/copenhague.guide';
 import { MALMO_GUIDE } from '../guides/europa/suecia/malmo.guide';
@@ -34,6 +35,7 @@ const guideAssignments: readonly (readonly [unknown, FactoryQaRuleSet])[] = [
   [VEJER_GUIDE, 'spanish-municipal'],
   [ALMENSILLA_GUIDE, 'spanish-municipal'],
   [CORIA_GUIDE, 'spanish-municipal'],
+  [LEBRIJA_GUIDE, 'spanish-municipal'],
   [MAIRENA_ALJARAFE_GUIDE, 'spanish-municipal'],
   [COPENHAGUE_GUIDE, 'generic'],
   [MALMO_GUIDE, 'generic'],

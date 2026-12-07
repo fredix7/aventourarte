@@ -1,14 +1,23 @@
-import { Component, HostListener, OnDestroy } from '@angular/core';
+import { Component, HostListener, OnDestroy, inject } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { CdkTrapFocus } from '@angular/cdk/a11y';
+import { TRAVEL_TREE, TravelNode } from '../../data/travel-data';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatIconModule } from '@angular/material/icon';
 import { filter, Subscription } from 'rxjs';
 import { InfoGeneralComponent } from '../../info-general.component/info-general.component';
 import { ImageService } from '../../shared/image.service';
 import { ImgUrlPipe } from '../../shared/img-url.pipe';
+import { ImageFallbackDirective } from '../../shared/image-fallback.directive';
 import { GuideEditorialAuditComponent } from '../guide-editorial-audit/guide-editorial-audit.component';
 import { PlanFilterComponent } from '../plan-filter/plan-filter.component';
+import { GuideShareComponent } from '../guide-share/guide-share.component';
+import { PracticalInfoComponent } from '../practical-info/practical-info.component';
+import { GuideFeedbackComponent } from '../guide-feedback/guide-feedback.component';
+import { AnalyticsService } from '../../shared/analytics.service';
+import { ReaderReportComponent } from '../reader-report/reader-report.component';
+import { ReaderReportService } from '../../shared/reader-report.service';
 import { filterPlanSections, sectionPlanItems } from '../../shared/plan-filter';
 import {
   AllergenDefinition,
@@ -46,8 +55,9 @@ import { VEJER_GUIDE } from '../../guides/europa/espana/andalucia/cadiz/vejer.gu
 
 import { ALMENSILLA_GUIDE } from '../../guides/europa/espana/andalucia/sevilla/almensilla.guide';
 import { CORIA_GUIDE } from '../../guides/europa/espana/andalucia/sevilla/coria.guide';
-
+import { LEBRIJA_GUIDE } from '../../guides/europa/espana/andalucia/sevilla/lebrija.guide';
 import { MAIRENA_ALJARAFE_GUIDE } from '../../guides/europa/espana/andalucia/sevilla/mairena-aljarafe.guide';
+
 import { MALTA_GUIDE } from '../../guides/europa/malta/malta.guide';
 import { ROMA_VATICANO_GUIDE } from '../../guides/europa/italia/roma-vaticano.guide';
 import { BUCAREST_GUIDE } from '../../guides/europa/rumania/bucarest.guide';
@@ -69,6 +79,7 @@ export const GUIDE_REGISTRY: Readonly<Record<string, any>> = {
 
   'europa/espana/andalucia/sevilla/almensilla': ALMENSILLA_GUIDE,
   'europa/espana/andalucia/sevilla/coria-del-rio': CORIA_GUIDE,
+  'europa/espana/andalucia/sevilla/lebrija': LEBRIJA_GUIDE,
   'europa/espana/andalucia/sevilla/mairena-del-aljarafe': MAIRENA_ALJARAFE_GUIDE,
   
   'europa/italia/roma-vaticano': ROMA_VATICANO_GUIDE,
@@ -82,21 +93,31 @@ export const GUIDE_REGISTRY: Readonly<Record<string, any>> = {
   standalone: true,
   imports: [
     CommonModule,
+    CdkTrapFocus,
     RouterLink,
     InfoGeneralComponent,
     MatExpansionModule,
     MatIconModule,
     ImgUrlPipe,
+    ImageFallbackDirective,
     GuideEditorialAuditComponent,
-    PlanFilterComponent
+    PlanFilterComponent,
+    GuideShareComponent,
+    PracticalInfoComponent,
+    GuideFeedbackComponent,
+    ReaderReportComponent
   ],
   templateUrl: './guide-viewer.component.html',
   styleUrls: ['./guide-viewer.component.scss']
 })
 export class GuideViewerComponent implements OnDestroy {
+  readonly analytics = inject(AnalyticsService);
+  readonly reports = inject(ReaderReportService);
   guide: any = null;
   pageStyle: Record<string, string> = {};
   requestedGuidePath: string | null = null;
+  pageNotFound = false;
+  currentGuidePath = '';
   editorialMode = false;
   showScrollTop = false;
   activeTabId = '';
@@ -166,6 +187,8 @@ export class GuideViewerComponent implements OnDestroy {
       item.fecha ||
       item.horario ||
       item.direccion ||
+      item.maps ||
+      item.mapaUrl ||
       item.telefono ||
       item.web ||
       item.guiaRelacionada ||
@@ -186,9 +209,11 @@ export class GuideViewerComponent implements OnDestroy {
     else nextSelection.add(typeId);
     this.selectedPlanTypes = nextSelection;
     this.updateVisiblePlans();
+    this.analytics.action('plan_filter', { action: nextSelection.has(typeId) ? 'select' : 'remove', plan: typeId });
   }
 
-  clearPlanFilters() {
+  clearPlanFilters(measure = false) {
+    if (measure && this.selectedPlanTypes.size) this.analytics.action('plan_filter', { action: 'clear' });
     this.selectedPlanTypes = new Set();
     this.updateVisiblePlans();
   }
@@ -235,11 +260,6 @@ export class GuideViewerComponent implements OnDestroy {
     }
 
     return `https://www.google.com/maps/search/?api=1&query=${query}`;
-  }
-
-  phoneUrl(phone: string): string {
-    const firstPhone = phone.split('/')[0].trim();
-    return `tel:${firstPhone.replace(/[^\d+]/g, '')}`;
   }
 
   buildGuideTabs(): { id: string; label: string; icon: string; sections: any[] }[] {
@@ -759,13 +779,16 @@ export class GuideViewerComponent implements OnDestroy {
 
   private loadGuideFromUrl() {
     this.editorialMode = this.route.snapshot.queryParamMap.get('editorial') === '1';
-    const routePath = this.route.snapshot.paramMap.get('guidePath');
-    const cleanUrl = this.router.url.split('?')[0].split('#')[0];
-    const placePath = routePath ?? decodeURIComponent(cleanUrl.replace(/^\/guia\/?/, '')).replace(/^\/+/, '');
+    const placePath = this.route.snapshot.paramMap.get('guidePath') ?? '';
+    const publishedGuide = Object.hasOwn(this.guides, placePath) ? this.guides[placePath] : null;
+    this.pageNotFound = Boolean(this.route.snapshot.data?.['notFound']) ||
+      Boolean(placePath && !publishedGuide && !this.isRegisteredDestination(placePath));
+    this.analytics.visit(publishedGuide ? placePath : '', this.editorialMode);
 
-    if (placePath && this.guides[placePath]) {
+    if (publishedGuide) {
       this.closePhoto();
-      this.guide = this.guides[placePath];
+      this.guide = publishedGuide;
+      this.currentGuidePath = placePath;
       this.requestedGuidePath = null;
       this.activeTabId = '';
       this.clearAllergenSelection();
@@ -777,6 +800,7 @@ export class GuideViewerComponent implements OnDestroy {
     }
 
     this.guide = null;
+    this.currentGuidePath = '';
     this.closePhoto();
     this.requestedGuidePath = placePath || null;
     this.pageStyle = {};
@@ -785,6 +809,10 @@ export class GuideViewerComponent implements OnDestroy {
     this.clearFoodPreferenceSelection();
     this.tabs = [];
     this.initializePlanFilters();
+  }
+
+  private isRegisteredDestination(path: string, nodes: TravelNode[] = TRAVEL_TREE): boolean {
+    return nodes.some(node => node.path === path || this.isRegisteredDestination(path, node.hijos ?? []));
   }
 
   private normalizeTitle(title: string): string {

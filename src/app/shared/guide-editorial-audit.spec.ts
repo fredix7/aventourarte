@@ -79,20 +79,20 @@ describe('guide editorial audit', () => {
     const report = auditGuideEditorial(ROTA_GUIDE);
 
     expect(report.status).toBe('ready-with-warnings');
-    expect(report.entities).toEqual({ total: 50, complete: 50 });
+    expect(report.entities).toEqual({ total: 57, complete: 57 });
     expect(report.photos).toEqual({
-      total: 29,
-      useful: 16,
-      placeholder: 13,
+      total: 33,
+      useful: 19,
+      placeholder: 14,
       missing: 0,
-      notApplicable: 21
+      notApplicable: 24
     });
-    expect(report.practical).toEqual({ total: 43, complete: 43 });
-    expect(report.links).toEqual({ total: 61, valid: 61 });
-    expect(report.allergens).toEqual({ total: 7, complete: 7 });
-    expect(report.cloudinary.uniqueReferences).toBe(21);
+    expect(report.practical).toEqual({ total: 49, complete: 49 });
+    expect(report.links).toEqual({ total: 70, valid: 70 });
+    expect(report.allergens).toEqual({ total: 8, complete: 8 });
+    expect(report.cloudinary.uniqueReferences).toBe(24);
     expect(report.errors).toEqual([]);
-    expect(report.warnings.length).toBe(13);
+    expect(report.warnings.length).toBe(14);
   });
 
   it('keeps the first Almensilla version reviewable while placeholder images remain', () => {

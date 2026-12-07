@@ -787,11 +787,11 @@ for (const code of WORKSPACE_ERROR_CODES) test(`Phase 6 intentional classificati
   assert.equal(new WorkspaceError(code).message, `Factory environment: ${code}.`);
 });
 
-test('real repo read-only Git/path inspection preserves all 17 source bytes and catalog', () => {
+test('real repo read-only Git/path inspection preserves all 18 source bytes and catalog', () => {
   const identities = listFactoryGuideSourceIdentities({ repoRoot: projectRoot }), before = new Map([catalogPath, ...identities.map(i => i.sourcePath)].map(p => [p, readFileSync(path.join(projectRoot, p))]));
   const hashes = new Map([...before].map(([file, bytes]) => [file, createHash('sha256').update(bytes).digest('hex')]));
   const repo = inspectRepositoryRoot(projectRoot), identity = identities.find(i => i.guidePath.endsWith('/jerez-de-la-frontera'));
-  assert.equal(identities.length, 17);
+  assert.equal(identities.length, 18);
   const first = inspectGitTargetState(repo, identity.sourcePath), index = path.join(first.gitDirectory, 'index'), indexBytes = readFileSync(index);
   const lock = acquireSourceLock(repo, identity.sourcePath);
   try {

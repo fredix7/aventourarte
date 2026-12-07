@@ -1,5 +1,6 @@
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { Subject } from 'rxjs';
+import { TestBed } from '@angular/core/testing';
 
 import { TravelNode, TRAVEL_TREE } from '../../data/travel-data';
 import { ImageService } from '../../shared/image.service';
@@ -50,7 +51,7 @@ describe('GuideViewerComponent', () => {
     imageService.background.and.returnValue('resolved:background');
 
     spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);
-    component = new GuideViewerComponent(route, router, imageService);
+    component = TestBed.runInInjectionContext(() => new GuideViewerComponent(route, router, imageService));
   });
 
   afterEach(() => {
@@ -65,6 +66,7 @@ describe('GuideViewerComponent', () => {
     component.ngOnInit();
 
     expect(component.guide?.nombre).toBe('Jerez de la Frontera');
+    expect(component.currentGuidePath).toBe('europa/espana/andalucia/cadiz/jerez-de-la-frontera');
     expect(component.requestedGuidePath).toBeNull();
     expect(component.tabs.length).toBeGreaterThan(0);
     expect(component.activeTabId).toBe(component.tabs[0].id);
@@ -75,6 +77,7 @@ describe('GuideViewerComponent', () => {
     setRoute('europa/espana/andalucia/cadiz/rota', true);
     component.ngOnInit();
     expect(component.editorialMode).toBeTrue();
+    expect(component.currentGuidePath).toBe('europa/espana/andalucia/cadiz/rota');
 
     setRoute('europa/espana/andalucia/cadiz/rota');
     routerEvents.next(new NavigationEnd(1, routerUrl, routerUrl));
@@ -87,6 +90,7 @@ describe('GuideViewerComponent', () => {
     component.ngOnInit();
 
     expect(component.guide).toBeNull();
+    expect(component.currentGuidePath).toBe('');
     expect(component.requestedGuidePath).toBe(
       'europa/espana/andalucia/cadiz/destino-pendiente'
     );

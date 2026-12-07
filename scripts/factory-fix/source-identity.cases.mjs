@@ -37,6 +37,7 @@ const expected = [
   ['europa/espana/andalucia/cadiz/vejer-de-la-frontera', 'europa/espana/andalucia/cadiz/vejer', 'VEJER_GUIDE', 'spanish-municipal'],
   ['europa/espana/andalucia/sevilla/almensilla', 'europa/espana/andalucia/sevilla/almensilla', 'ALMENSILLA_GUIDE', 'spanish-municipal'],
   ['europa/espana/andalucia/sevilla/coria-del-rio', 'europa/espana/andalucia/sevilla/coria', 'CORIA_GUIDE', 'spanish-municipal'],
+  ['europa/espana/andalucia/sevilla/lebrija', 'europa/espana/andalucia/sevilla/lebrija', 'LEBRIJA_GUIDE', 'spanish-municipal'],
   ['europa/espana/andalucia/sevilla/mairena-del-aljarafe', 'europa/espana/andalucia/sevilla/mairena-aljarafe', 'MAIRENA_ALJARAFE_GUIDE', 'spanish-municipal'],
   ['europa/dinamarca/copenhague', 'europa/dinamarca/copenhague', 'COPENHAGUE_GUIDE', 'generic'],
   ['europa/suecia/malmo', 'europa/suecia/malmo', 'MALMO_GUIDE', 'generic'],
@@ -85,14 +86,38 @@ function rejectsCode(run, code) {
     && error.message === `Factory source identity: ${code}.`);
 }
 
-test('real catalog has exactly the 17 explicit source bindings in catalog order', () => {
+test('real catalog covers the 17 published destinations and unpublished Rio, without executing the viewer', () => {
+  const file = 'src/app/components/guide-viewer/guide-viewer.component.ts';
+  const source = ts.createSourceFile(file, readFileSync(path.join(projectRoot, file), 'utf8'), ts.ScriptTarget.ES2022, true);
+  const bindings = new Map(source.statements.filter(ts.isImportDeclaration).flatMap(statement => {
+    const named = statement.importClause?.namedBindings;
+    if (!named || !ts.isNamedImports(named)) return [];
+    return named.elements.map(binding => [binding.name.text, path.posix.normalize(path.posix.join(path.posix.dirname(file), statement.moduleSpecifier.text)) + '.ts']);
+  }));
+  const registry = source.statements.filter(ts.isVariableStatement).flatMap(s => s.declarationList.declarations)
+    .find(d => d.name.getText(source) === 'GUIDE_REGISTRY').initializer;
+  assert.ok(ts.isObjectLiteralExpression(registry));
+  const identities = listFactoryGuideSourceIdentities({ repoRoot: projectRoot });
+  const published = registry.properties.map(property => {
+    assert.ok(ts.isPropertyAssignment(property) && ts.isStringLiteral(property.name) && ts.isIdentifier(property.initializer));
+    const identity = identities.find(entry => entry.guidePath === property.name.text);
+    assert.ok(identity); assert.equal(identity.sourcePath, bindings.get(property.initializer.text));
+    assert.equal(identity.exportName, property.initializer.text); return identity.guidePath;
+  });
+  assert.equal(published.length, 17); assert.equal(new Set(published).size, 17);
+  assert.deepEqual(identities.filter(entry => !published.includes(entry.guidePath)).map(entry => entry.guidePath),
+    ['america/sudamerica/brasil/rio-de-janeiro']);
+  assert.ok(published.includes('europa/espana/andalucia/sevilla/lebrija'));
+});
+
+test('real catalog has exactly the 18 explicit source bindings in catalog order', () => {
   const before = new Map(expected.map(([, stem]) => {
     const sourcePath = `src/app/guides/${stem}.guide.ts`;
     return [sourcePath, sha256(readFileSync(path.join(projectRoot, sourcePath)))];
   }));
   const identities = listFactoryGuideSourceIdentities({ repoRoot: projectRoot });
-  assert.equal(identities.length, 17);
-  assert.equal(new Set(identities.map(entry => entry.guidePath)).size, 17);
+  assert.equal(identities.length, 18);
+  assert.equal(new Set(identities.map(entry => entry.guidePath)).size, 18);
   assert.deepEqual(identities.map(entry => [entry.guidePath, entry.sourcePath, entry.exportName, entry.ruleSet]),
     expected.map(([guidePath, stem, exportName, ruleSet]) =>
       [guidePath, `src/app/guides/${stem}.guide.ts`, exportName, ruleSet]));

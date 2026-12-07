@@ -14,6 +14,36 @@ export type AllergenId =
   | 'altramuces'
   | 'moluscos';
 
+
+export type AllergenMatch =
+  | 'contiene'
+  | 'posible'
+  | 'no-identificado-en-receta'
+  | 'sin-datos'
+  | 'sin-filtro';
+
+export function classifySelectedAllergens(
+  profile: DishAllergenProfile | null,
+  selectedAllergens: Iterable<AllergenId>
+): AllergenMatch {
+  const selected = new Set(selectedAllergens);
+
+  if (!selected.size) return 'sin-filtro';
+  if (!profile) return 'sin-datos';
+
+  if (profile.contains.some(id => selected.has(id))) {
+    return 'contiene';
+  }
+
+  if ((profile.possible ?? []).some(id => selected.has(id))) {
+    return 'posible';
+  }
+
+  return profile.status === 'complete'
+    ? 'no-identificado-en-receta'
+    : 'sin-datos';
+}
+
 export interface AllergenDefinition {
   id: AllergenId;
   label: string;
@@ -86,7 +116,7 @@ const DISH_ALLERGEN_PROFILES: Record<string, DishAllergenProfile> = Object.fromE
     // España
     // Andalucia
     // Cádiz provincia
-    // Cádiz
+    // Cádiz Ciudad
     ['Pescaíto frito', variable(['pescado'], ['gluten', 'moluscos'])],
     ['Cazón en adobo', complete(['pescado'], ['gluten'])],
     ['Ortiguillas fritas', complete([], ['gluten'])],
@@ -113,31 +143,37 @@ const DISH_ALLERGEN_PROFILES: Record<string, DishAllergenProfile> = Object.fromE
     ['Helado de moscatel con pasas', variable(['leche'], ['sulfitos', 'huevo'])],
 
     // Jerez
-    ['Riñones al Jerez', complete([], ['sulfitos', 'gluten'])],
-    ['Berza jerezana', variable([], ['gluten'])],
-    ['Ajo jerezano o ajo caliente', complete(['gluten'], ['huevo'])],
-    ['Chicharrones de Jerez', variable([], ['gluten'])],
-    ['Alcauciles a la jerezana', complete([], ['sulfitos', 'gluten'])],
-    ['Aneto jerezano', variable([], ['gluten', 'huevo', 'leche', 'sulfitos'])],
-    ['Tocino de cielo', complete(['huevo'])],
-    ['Vinagre de Jerez', complete([], ['sulfitos'])],
-    ['Vino Fino', complete([], ['sulfitos'])],
-    ['Vino Amontillado', complete([], ['sulfitos'])],
-    ['Vino Oloroso', complete([], ['sulfitos'])],
-    ['Vino Palo Cortado', complete([], ['sulfitos'])],
-    ['Vino Pedro Ximénez (PX)', complete([], ['sulfitos'])],
-    ['Vino Cream', complete([], ['sulfitos'])],
-    ['Vino Mosto de Jerez', complete([], ['sulfitos'])],
-    ['Brandy de Jerez', variable()],
+    ['Riñones al Jerez', variable([], ['sulfitos', 'gluten'])],
+    ['Cola de toro al Jerez', variable([], ['gluten', 'sulfitos', 'apio', 'leche'])],
+    ['Berza jerezana', variable([], ['gluten', 'apio'])],
+    ['Menudo a la jerezana', variable([], ['gluten', 'sulfitos', 'apio', 'soja', 'leche'])],
+    ['Ajo jerezano o ajo caliente', variable(['gluten'], ['huevo', 'sulfitos'])],
+    ['Chicharrones de Jerez', variable([], ['gluten', 'sulfitos'])],
+    ['Alcauciles a la jerezana', variable([], ['sulfitos', 'gluten', 'huevo'])],
+    ['Tagarninas esparragás', variable(['gluten'], ['huevo', 'sulfitos'])],
+    ['Aneto jerezano', variable(['gluten', 'huevo', 'leche'], ['sulfitos'])],
+    ['Tocino de cielo', variable(['huevo'], ['leche', 'gluten', 'sulfitos'])],
+    ['Carmelas de Jerez (Carmelitas)', variable(['gluten', 'leche', 'huevo'], ['soja', 'frutos-cascara'])],
+    ['Pocitos de Jerez', variable(['gluten', 'huevo'], ['leche', 'sulfitos'])],
+    ['Vinagre de Jerez', variable([], ['sulfitos', 'huevo'])],
+    ['Vino Fino', variable([], ['sulfitos', 'huevo', 'leche'])],
+    ['Vino Amontillado', variable([], ['sulfitos', 'huevo', 'leche'])],
+    ['Vino Oloroso', variable([], ['sulfitos', 'huevo', 'leche'])],
+    ['Vino Palo Cortado', variable([], ['sulfitos', 'huevo', 'leche'])],
+    ['Vino Pedro Ximénez (PX)', variable([], ['sulfitos', 'huevo', 'leche'])],
+    ['Vino Cream', variable([], ['sulfitos', 'huevo', 'leche'])],
+    ['Vino Mosto de Jerez', variable([], ['sulfitos', 'huevo', 'leche'])],
+    ['Brandy de Jerez', variable([], ['sulfitos'])],
 
     // Rota
-    ['Urta a la roteña', complete(['pescado'], ['sulfitos'])],
+    ['Urta a la roteña', complete(['pescado'], ['gluten', 'sulfitos'])],
+    ['Sopa de urta', variable(['pescado', 'crustaceos', 'moluscos'], ['gluten', 'huevo', 'sulfitos'])],
     ['Arranque roteño', complete(['gluten'])],
-    ['Berza roteña', variable([], ['apio', 'gluten', 'sulfitos'])],
-    ['Pizza roteña', variable(['gluten', 'leche'], ['huevo', 'pescado', 'crustaceos'])],
+    ['Pizza roteña', variable(['gluten', 'leche'], ['huevo', 'pescado', 'crustaceos', 'mostaza', 'soja'])],
     ['Arroz al Shorty’s', variable(['crustaceos', 'soja'], ['gluten', 'huevo'])],
-    ['Mayetito', complete(['huevo', 'frutos-cascara'], ['gluten', 'leche', 'soja'])],
-    ['Tintilla de Rota', complete([], ['sulfitos'])],
+    ['Carne al Shorty’s', variable([], ['soja', 'gluten'])],
+    ['Mayetito', variable(['huevo', 'frutos-cascara'], ['gluten', 'leche', 'soja', 'sulfitos'])],
+    ['Tintilla de Rota', variable([], ['sulfitos', 'huevo', 'leche'])],
 
     // San Fernando
     ['Camarón de la Bahía', complete(['crustaceos'])],
@@ -211,6 +247,18 @@ const DISH_ALLERGEN_PROFILES: Record<string, DishAllergenProfile> = Object.fromE
     ['Orejitas de Abad', variable(['gluten', 'huevo'], ['sesamo'])],
     ['Keicho Sake o Sake de Coria', complete(['leche'])],
     
+    // Lebrija
+    ['Vinos de Lebrija', variable([], ['sulfitos', 'huevo', 'leche'])],
+    ['Telera de Lebrija', variable(['gluten'])],
+    ['Ajo lebrijano o ajo molinero', variable(['gluten'], ['huevo'])],
+    ['Puchera lebrijana', variable([], ['gluten', 'sulfitos'])],
+    ['Caracoles blanquillos de Lebrija', variable(['moluscos'])],
+    ['Habas corchas', complete([])],
+    ['Tortas de aceite con sal', variable(['gluten'])],
+    ['Rosquetes de Lebrija', variable(['gluten'], ['huevo', 'leche'])],
+    ['Borrachitas de Lebrija', variable(['gluten'])],
+    ['Dulces de las concepcionistas: corderos, rebaños y coronillas', variable(['frutos-cascara'], ['gluten'])],
+
     // Mairena del Aljarafe
     ['Mosto del Aljarafe', variable([], ['sulfitos'])],
     ['Sopeao del Aljarafe', complete(['gluten'])],
@@ -246,13 +294,17 @@ const DISH_ALLERGEN_PROFILES: Record<string, DishAllergenProfile> = Object.fromE
     ['Gelato', variable([], ['leche', 'huevo', 'frutos-cascara', 'soja'])],
 
     // Malta
-    ['🐇 Fenek (Conejo Maltés)', complete([], ['gluten', 'sulfitos'])],
-    ['🐟 Pescado y Marisco Maltés', variable([], ['pescado', 'moluscos', 'crustaceos', 'gluten', 'sulfitos'])],
-    ['🥖 Ftira', complete(['gluten'], ['pescado', 'leche'])],
-    ['🥐 Pastizzi', complete(['gluten'], ['leche'])],
-    ['🥟 Qassatat', variable(['gluten'], ['leche'])],
-    ['🧀 Ġbejna', complete(['leche'], ['gluten'])],
-    ['🍰 Imqaret', complete(['gluten'], ['leche', 'huevo', 'soja'])],
+    ['Fenek (Conejo Maltés)', variable([], ['gluten', 'sulfitos'])],
+    ['Torta tal-lampuki', variable(['gluten', 'pescado'], ['huevo', 'leche', 'frutos-cascara', 'sesamo'])],
+    ['Ftira', variable(['gluten'], ['pescado', 'leche', 'huevo'])],
+    ['Pastizzi', variable(['gluten'], ['leche', 'huevo'])],
+    ['Qassatat', variable(['gluten'], ['leche', 'huevo', 'pescado'])],
+    ['Ġbejna', variable(['leche'], ['gluten', 'sulfitos'])],
+    ['Imqaret', variable(['gluten'], ['leche', 'huevo', 'soja'])],
+    ['Bigilla con galletti', variable(['gluten'], ['leche', 'soja', 'sesamo'])],
+    ['Timpana', variable(['gluten', 'huevo', 'leche'], ['apio', 'soja'])],
+    ['Kinnie', variable()],
+    ['Kafè msajjar', variable([], ['leche', 'soja', 'frutos-cascara', 'gluten'])],
 
     // Rumania
     // Bucarest
@@ -283,9 +335,19 @@ const DISH_ALLERGEN_PROFILES: Record<string, DishAllergenProfile> = Object.fromE
 
 const GUIDE_DISH_ALLERGEN_OVERRIDES: Record<string, DishAllergenProfile> = {
   [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Pescaíto frito')]:
-    variable(['pescado'], ['gluten', 'moluscos']),
-  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Papas aliñás')]:
-    variable([], ['pescado', 'huevo', 'sulfitos']),
+    variable(['gluten'], ['pescado', 'moluscos', 'crustaceos', 'sulfitos']),
+  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Caballa con babetas o fideos con caballa')]:
+    complete(['gluten', 'pescado'], ['huevo', 'sulfitos']),
+  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Chicharrones especiales de Cádiz')]:
+    complete(),
+  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Panizas y huevos de fraile')]:
+    complete([], ['sulfitos']),
+  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Erizos de mar y ostiones del Carnaval')]:
+    variable([], ['moluscos']),
+  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Corrusquillos de Cádiz')]:
+    complete(['gluten', 'huevo'], ['cacahuetes', 'frutos-cascara']),
+  [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Pan de Cádiz o turrón de Cádiz')]:
+    complete(['huevo', 'frutos-cascara'], ['sulfitos']),
   [guideDishKey('europa/espana/andalucia/cadiz/san-fernando', 'Pescaíto frito')]:
     variable(['pescado'], ['gluten', 'moluscos', 'sulfitos']),
   [guideDishKey('europa/espana/andalucia/cadiz/san-fernando', 'Papas aliñás')]:
@@ -300,21 +362,37 @@ export function dishAllergenProfile(name: string, guidePath = ''): DishAllergenP
 }
 
 /** La ficha y su auditoría deben usar la misma receta y las mismas variantes. */
+
 export function resolveDishAllergenProfile(item: {
   nombre?: string;
   alergenos?: AllergenId[];
   perfilAlergenos?: string;
   posiblesAlergenos?: AllergenId[];
 } | null | undefined, guidePath = ''): DishAllergenProfile | null {
-  if (Array.isArray(item?.alergenos)) {
-    return {
-      status: item.perfilAlergenos === 'variable' ? 'variable' : 'complete',
-      contains: item.alergenos,
-      possible: Array.isArray(item.posiblesAlergenos) ? item.posiblesAlergenos : []
-    };
-  }
+  const base = dishAllergenProfile(item?.nombre ?? '', guidePath);
 
-  return dishAllergenProfile(item?.nombre ?? '', guidePath);
+  const inlineContains = Array.isArray(item?.alergenos)
+    ? item.alergenos
+    : null;
+
+  const inlinePossible = Array.isArray(item?.posiblesAlergenos)
+    ? item.posiblesAlergenos
+    : null;
+
+  if (inlineContains === null && inlinePossible === null) return base;
+
+  const contains = [...new Set(inlineContains ?? base?.contains ?? [])];
+  const isComplete = inlineContains !== null && item?.perfilAlergenos === 'complete';
+
+  // La receta concreta define los ingredientes confirmados. Si es variable,
+  // el registro aporta posibles variantes, sin convertirlas en ingredientes suyos.
+  const possible = [...new Set([
+    ...(inlinePossible ?? []),
+    ...(isComplete || inlineContains === null ? [] : (base?.contains ?? [])),
+    ...(isComplete ? [] : (base?.possible ?? []))
+  ])].filter(id => !contains.includes(id));
+
+  return { status: isComplete ? 'complete' : 'variable', contains, possible };
 }
 
 export function profileAvoidsSelectedAllergens(
@@ -322,7 +400,7 @@ export function profileAvoidsSelectedAllergens(
   selectedAllergens: Iterable<AllergenId>
 ): boolean {
   const selected = new Set(selectedAllergens);
-  if (!selected.size || !profile || profile.status === 'variable') return false;
+  if (!selected.size || !profile || profile.status !== 'complete') return false;
 
   return ![...profile.contains, ...(profile.possible ?? [])]
     .some(allergenId => selected.has(allergenId));

@@ -4,6 +4,7 @@ import { isFactoryLocationInScope } from './guide-factory-context';
 import { DIETARY_PREFERENCES } from './gastronomy-preferences';
 import type { AlcoholProfile, PorkProfile } from './gastronomy-preferences';
 import { PLAN_TYPES } from './plan-types';
+import type { TipoReserva } from './practical-info';
 
 const SECTION_ORDER = [
   'historia',
@@ -448,8 +449,12 @@ const PUBLISHED_GENERAL_INFO_FIELDS = [
   'idioma', 'moneda', 'hora', 'internet', 'electricidad', 'pasaporte', 'visado', 'vacunas'
 ] as const;
 const EDITORIAL_COLLECTIONS = [
-  'secciones', 'lugares', 'platos', 'subsecciones', 'itinerario', 'zonas'
+  'secciones', 'lugares', 'platos', 'subsecciones', 'itinerario', 'zonas', 'puntosPracticos'
 ] as const;
+// Product syntax only: no mandatory reservation, provider or editorial preference.
+const RESERVATION_TYPES = {
+  entradas: true, mesa: true, visita: true, inscripcion: true, 'pases-atracciones': true
+} satisfies Record<TipoReserva, true>;
 
 /** Examina solo campos publicados conocidos, con alcance explícito por propiedad. */
 export function validatePublishedInternalLanguage(
@@ -496,7 +501,7 @@ export function validatePublishedInternalLanguage(
   return issues;
 }
 
-/** Valida referencias almacenadas propias, solo dentro del alcance explícito. */
+/** Valida referencias y tipos prácticos del producto, solo dentro del alcance explícito. */
 export function validateGuideTechnicalUrls(
   guide: unknown,
   context: FactoryReviewContext
@@ -504,6 +509,12 @@ export function validateGuideTechnicalUrls(
   const issues: FactoryQaIssue[] = [];
   const ancestors = new WeakSet<object>();
   const childLocation = (parent: string, field: string) => parent ? `${parent}.${field}` : field;
+  const structureIssue = (location: string): void => {
+    if (isFactoryLocationInScope(context, location)) issues.push({
+      severity: 'ERROR', category: 'technical-structure', location,
+      detail: 'El valor no es compatible con la estructura de información práctica del producto.'
+    });
+  };
   const isValidReference = (value: unknown, field: string): boolean => {
     if (typeof value !== 'string' || !value.trim()) return false;
     try {
@@ -526,6 +537,28 @@ export function validateGuideTechnicalUrls(
   const visit = (object: unknown, location: string): void => {
     if (!isRecord(object) || ancestors.has(object)) return;
     ancestors.add(object);
+    const type = object['tipoReserva'];
+    if (type !== null && type !== undefined && (typeof type !== 'string'
+      || !Object.prototype.hasOwnProperty.call(RESERVATION_TYPES, type))) {
+      structureIssue(childLocation(location, 'tipoReserva'));
+    }
+    if (object['telefono'] !== null && object['telefono'] !== undefined && typeof object['telefono'] !== 'string') {
+      structureIssue(childLocation(location, 'telefono'));
+    }
+    if (Object.prototype.hasOwnProperty.call(object, 'puntosPracticos')) {
+      const points = object['puntosPracticos'], pointsLocation = childLocation(location, 'puntosPracticos');
+      if (!Array.isArray(points)) structureIssue(pointsLocation);
+      else points.forEach((point: unknown, index: number) => {
+        const pointLocation = `${pointsLocation}[${index}]`;
+        if (!isRecord(point)) { structureIssue(pointLocation); return; }
+        for (const field of ['nombre', 'direccion', 'horario', 'acceso', 'fecha', 'precio', 'precioOrientativo']) {
+          const value = point[field];
+          if (value === null || value === undefined || typeof value === 'string') continue;
+          if ((field === 'precio' || field === 'precioOrientativo') && typeof value === 'number' && Number.isFinite(value)) continue;
+          structureIssue(childLocation(pointLocation, field));
+        }
+      });
+    }
     for (const field of ['web', 'reserva', 'maps', 'mapaUrl'] as const) {
       if (!Object.prototype.hasOwnProperty.call(object, field)) continue;
       const propertyLocation = childLocation(location, field);

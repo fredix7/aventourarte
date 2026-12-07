@@ -339,6 +339,30 @@ for (const [name, make, kind] of [
     assert.equal(node.fingerprint, c.candidateFingerprint);
   }
 });
+synthetic('secondary QA handoff keeps exact scope after removal shifts an index', ({ snapshot: s }) => {
+  const points = ['secciones', 0, 'lugares', 0, 'puntosPracticos'];
+  const r = prepared(s, remove(s, [...points, 0], 'REMOVE_ELEMENT'), update(s, [...points, 1, 'telefono'], 'new'));
+  ready(r);
+  assert.deepEqual(steps(r.changedTargets[1].originalLocation), [...points, 1, 'telefono']);
+  assert.deepEqual(steps(r.changedTargets[1].candidateLocation), [...points, 0, 'telefono']);
+  assert.deepEqual(r.qaHandoff.reviewContext, { scope: 'targets', targets: ['secciones[0].lugares[0].puntosPracticos'] });
+  assert.equal(r.diagnostics.persistence, 'NOT_ATTEMPTED');
+}, { fields: `nombre: 'Fixture', secciones: [{ titulo: 'Datos', lugares: [{ nombre: 'Padre', puntosPracticos: [
+  { nombre: 'Sala', telefono: 'first' }, { nombre: 'Sala', telefono: 'second', tipoReserva: 'visita' }
+]}]}]` });
+synthetic('secondary property-only QA handoff does not select parent or sibling', ({ snapshot: s }) => {
+  const target = ['secciones', 0, 'lugares', 0, 'puntosPracticos', 0, 'tipoReserva'];
+  const r = prepared(s, update(s, target, 'entradas')); ready(r);
+  assert.deepEqual(r.qaHandoff.reviewContext, { scope: 'targets', targets: ['secciones[0].lugares[0].puntosPracticos[0].tipoReserva'] });
+  const { runFactoryQa } = require(path.join(outDir, 'src/app/shared/guide-factory-runner.js'));
+  const data = plain(guideTree(readCandidateRoot(s, r.candidateText)));
+  assert.equal(runFactoryQa(data, r.qaHandoff.reviewContext, 'generic').status, 'APROBADA');
+  assert.equal(runFactoryQa(data, { scope: 'guide' }, 'generic').status, 'REQUIERE_CORRECCIONES');
+  blocked(prepared(s, update(s, target, 'unsupported')), 'ACTIVE_CONFLICT');
+}, { fields: `nombre: 'Fixture', secciones: [{ titulo: 'Datos', lugares: [{ nombre: 'Padre', puntosPracticos: [
+  { nombre: 'Sala', tipoReserva: 'visita' }, { nombre: 'Sala', reserva: '/historical-debt' }
+]}]}]` });
+
 synthetic('shifted candidate index does not reuse original identity', ({ snapshot: s }) => {
   const r = prepared(s, remove(s, ['values', 0], 'REMOVE_ELEMENT'), update(s, ['values', 2, 'telefono'], 'new')); ready(r);
   assert.deepEqual(steps(r.changedTargets[1].originalLocation), ['values', 2, 'telefono']);
@@ -558,7 +582,7 @@ for (const name of ['UPDATE', 'ADD_PROPERTY', 'REORDER']) test(`real internation
       : reorder(s, loc, Array.from({ length: count }, (_, i) => count - i - 1));
   const r = prepared(s, op); ready(r); covers(r, qaTargetToken(r.changedTargets[0].candidateLocation));
 });
-test('Phase 5 leaves all 17 repository sources and catalog byte-identical', () => {
+test('Phase 5 leaves all 18 repository sources and catalog byte-identical', () => {
   for (const [file, bytes] of realBefore) assert.deepEqual(readFileSync(path.join(projectRoot, file)), bytes);
   assert.equal(readFileSync(path.join(projectRoot, catalogPath), 'utf8'), catalogText);
 });

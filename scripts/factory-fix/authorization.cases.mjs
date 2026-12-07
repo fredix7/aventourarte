@@ -807,6 +807,38 @@ for (const [name, mutate] of [
   const r = request(s, [update(s, ['info', 'telefono'], 'new')]); mutate(r); rejects(() => manifest(s, r), 'AUTHORIZATION_LIMIT_EXCEEDED');
 });
 
+const secondary = { fields: `nombre: 'Fixture', secciones: [{ titulo: 'Datos', lugares: [{
+  nombre: 'Padre', telefono: 'parent', puntosPracticos: [
+    { nombre: 'Sala', telefono: 'old', reserva: 'https://example.test/a', tipoReserva: 'visita' },
+    { nombre: 'Sala', telefono: 'sibling', web: '/historical-debt' }
+  ]
+}]}]` };
+const pointSteps = ['secciones', 0, 'lugares', 0, 'puntosPracticos', 0];
+synthetic('secondary authorization never grants parent, sibling or other property permissions', ({ snapshot: s }) => {
+  const target = [...pointSteps, 'telefono'], m = manifest(s, request(s, [update(s, target, 'new')]));
+  const result = authorize(s, m); assert.equal(candidateValue(s, result, ...target), 'new');
+  assert.equal(candidateValue(s, result, ...pointSteps.slice(0, -1), 1, 'telefono'), 'sibling');
+  for (const path of [pointSteps.slice(0, -2).concat('telefono'), [...pointSteps, 'reserva'],
+    [...pointSteps.slice(0, -1), 1, 'telefono']]) {
+    const operation = wire(s, update(s, path, 'https://example.test/other'));
+    rejects(() => enforceScope(m.modificationScope, 'scope-0', operation), 'SCOPE_VIOLATION');
+    const copied = proposals(m); copied[0].operation = operation;
+    rejects(() => authorize(s, m, copied), 'ACTION_BINDING_MISMATCH');
+  }
+}, secondary);
+for (const [field, value, code] of [['tipoReserva', 'other', 'ACTIVE_CONFLICT'],
+  ['telefono', 42, 'TARGET_KIND_MISMATCH'], ['reserva', 'javascript:alert(1)', 'ACTIVE_CONFLICT']]) {
+  synthetic(`secondary invalid ${field} is rejected by existing technical gates`, ({ snapshot: s }) =>
+    rejects(() => run(s, update(s, [...pointSteps, field], value)), code), secondary);
+}
+synthetic('secondary additions use existing technical checks and preserve unrelated debt', ({ snapshot: s }) => {
+  assert.equal(run(s, addProperty(s, pointSteps, 'web', 'https://example.test/')).activeValidation.status, 'VALID');
+  rejects(() => run(s, addProperty(s, pointSteps, 'web', '/relative')), 'ACTIVE_CONFLICT');
+  rejects(() => run(s, addElement(s, pointSteps.slice(0, -1), 'scalar')), 'ACTIVE_CONFLICT');
+  rejects(() => run(s, addElement(s, pointSteps.slice(0, -1), { telefono: 42 })), 'ACTIVE_CONFLICT');
+  assert.equal(run(s, addElement(s, pointSteps.slice(0, -1), { nombre: 'Otra', reserva: 'tel:+34900111222', tipoReserva: 'visita' })).activeValidation.status, 'VALID');
+}, secondary);
+
 const realIdentities = listFactoryGuideSourceIdentities({ repoRoot: projectRoot });
 const jerez = realIdentities.find(id => id.guidePath.endsWith('/jerez-de-la-frontera'));
 assert.ok(jerez);
@@ -832,8 +864,10 @@ test('Phase 4 real Jerez: sibling denied with copied actionId', () => real(s => 
 }));
 test('Phase 4 real Jerez: ADD property with technical placement', () => real(s => {
   const steps = visitSteps(s), node = getSnapshotNode(s, refAt(s, ...steps).location);
-  const field = ['telefono', 'web', 'reserva'].find(key => !node.properties.some(p => p.name === key)); assert.ok(field);
-  assert.equal(candidateValue(s, run(s, addProperty(s, steps, field, field === 'telefono' ? 'fixture' : 'https://example.test/')), ...steps, field), field === 'telefono' ? 'fixture' : 'https://example.test/');
+  const field = 'precioOrientativo';
+  assert.ok(!node.properties.some(p => p.name === field));
+  assert.equal(candidateValue(s, run(s, addProperty(s, steps, field, 'fixture')), ...steps, field), 'fixture');
+  rejects(() => run(s, addProperty(s, steps, 'nombre', 'replacement')), 'PROPERTY_ALREADY_EXISTS');
 }));
 test('Phase 4 real Jerez: new municipal card validated, old sibling debt retained', () => real(s => {
   const steps = visitSteps(s).slice(0, -1), before = current(s, refAt(s, ...steps));
@@ -862,7 +896,7 @@ test('Phase 4 real international guide: exact zone UPDATE and optional property 
   assert.equal(candidateValue(s, run(s, addProperty(s, steps, 'precio', 'Fixture')), ...steps, 'precio'), 'Fixture');
 });
 test('Phase 4 real: every catalog source plus catalog remains byte-identical', () => {
-  assert.equal(realIdentities.length, 17);
+  assert.equal(realIdentities.length, 18);
   const files = [catalogPath, ...realIdentities.map(id => id.sourcePath)];
   const before = files.map(file => readFileSync(path.join(projectRoot, file)));
   for (const identity of realIdentities) {

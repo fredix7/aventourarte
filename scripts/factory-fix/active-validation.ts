@@ -44,8 +44,8 @@ function checkAddedCards(node: GuideNode, location: StructuralLocation): void {
   const top = location[0], last = location.at(-1), parent = location.at(-2);
   const inSection = top && 'property' in top && top.property === 'secciones';
   const isCard = inSection && last && 'element' in last && parent && 'property' in parent
-    && ['lugares', 'platos'].includes(parent.property);
-  const isCards = inSection && last && 'property' in last && ['lugares', 'platos'].includes(last.property);
+    && ['lugares', 'platos', 'puntosPracticos'].includes(parent.property);
+  const isCards = inSection && last && 'property' in last && ['lugares', 'platos', 'puntosPracticos'].includes(last.property);
   if (isCard && node.nodeKind !== 'object' || isCards && node.nodeKind !== 'array') fail('ACTIVE_CONFLICT');
   if (node.nodeKind === 'object') node.properties.forEach(p => checkAddedCards(p.node, [...location, { property: p.name }]));
   if (node.nodeKind === 'array') node.elements.forEach((element, i) => checkAddedCards(element, [...location, { element: i }]));

@@ -10,6 +10,7 @@ import { TREBUJENA_GUIDE } from '../guides/europa/espana/andalucia/cadiz/trebuje
 import { VEJER_GUIDE } from '../guides/europa/espana/andalucia/cadiz/vejer.guide';
 import { ALMENSILLA_GUIDE } from '../guides/europa/espana/andalucia/sevilla/almensilla.guide';
 import { CORIA_GUIDE } from '../guides/europa/espana/andalucia/sevilla/coria.guide';
+import { LEBRIJA_GUIDE } from '../guides/europa/espana/andalucia/sevilla/lebrija.guide';
 import { MAIRENA_ALJARAFE_GUIDE } from '../guides/europa/espana/andalucia/sevilla/mairena-aljarafe.guide';
 import { COPENHAGUE_GUIDE } from '../guides/europa/dinamarca/copenhague.guide';
 import { MALMO_GUIDE } from '../guides/europa/suecia/malmo.guide';
@@ -22,7 +23,7 @@ describe('Factory guide catalog', () => {
   const spanishGuides = [
     CADIZ_GUIDE, CHIPIONA_GUIDE, JEREZ_GUIDE, ROTA_GUIDE, SAN_FERNANDO_GUIDE,
     SANLUCAR_BARRAMEDA_GUIDE, TREBUJENA_GUIDE, VEJER_GUIDE,
-    ALMENSILLA_GUIDE, CORIA_GUIDE, MAIRENA_ALJARAFE_GUIDE
+    ALMENSILLA_GUIDE, CORIA_GUIDE, LEBRIJA_GUIDE, MAIRENA_ALJARAFE_GUIDE
   ];
   const internationalGuides = [
     COPENHAGUE_GUIDE, MALMO_GUIDE, MALTA_GUIDE, ROMA_VATICANO_GUIDE,
@@ -30,15 +31,15 @@ describe('Factory guide catalog', () => {
   ];
   const expectedGuides = [...spanishGuides, ...internationalGuides];
 
-  it('lists exactly the 17 expected guides in explicit order', () => {
+  it('lists exactly the 18 expected guides in explicit order', () => {
     const entries = listFactoryGuides();
-    expect(entries.length).toBe(17);
+    expect(entries.length).toBe(18);
     entries.forEach((entry, index) => expect(entry.guide).toBe(expectedGuides[index]));
   });
 
   it('uses unique non-empty string paths taken exactly from the guide objects', () => {
     const entries = listFactoryGuides();
-    expect(new Set(entries.map(entry => entry.path)).size).toBe(17);
+    expect(new Set(entries.map(entry => entry.path)).size).toBe(18);
     entries.forEach(entry => {
       expect(typeof entry.path).toBe('string');
       expect(entry.path.trim().length).toBeGreaterThan(0);

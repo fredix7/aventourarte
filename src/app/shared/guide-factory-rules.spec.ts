@@ -2090,6 +2090,42 @@ describe('validateGuideImageReferences', () => {
   });
 });
 
+describe('Factory secondary practical entities', () => {
+  const base = 'secciones[0].subsecciones[0].lugares[0].puntosPracticos';
+  const guide = (points: unknown) => ({ secciones: [{ subsecciones: [{ lugares: [{
+    nombre: 'Padre', web: '/historical-parent', puntosPracticos: points
+  }] }] }] });
+  const scoped = (...fields: string[]): FactoryReviewContext => ({ scope: 'targets', targets: fields });
+  it('accepts product reservation types, numeric prices and direct contact protocols without requiring fields', () => {
+    const points = ['entradas', 'mesa', 'visita', 'inscripcion', 'pases-atracciones'].map(tipoReserva => ({
+      tipoReserva, reserva: 'mailto:info@example.test', telefono: '+34 900 111 222', precio: 0
+    }));
+    points.push({ tipoReserva: 'visita', reserva: 'tel:+34900111222', telefono: 'Oficina / +34 900 111 222', precio: 5 });
+    expect(validateGuideTechnicalUrls(guide([...points, {}]), scoped(base))).toEqual([]);
+  });
+  for (const [field, value] of [['tipoReserva', 'constructor'], ['tipoReserva', 4], ['telefono', []],
+    ['precio', {}], ['horario', []], ['reserva', 'javascript:alert(1)'], ['web', '/relative']] as const) {
+    it(`rejects incompatible secondary ${field} ${JSON.stringify(value)} at its exact location`, () => {
+      const location = `${base}[0].${field}`;
+      expect(validateGuideTechnicalUrls(guide([{ [field]: value }]), scoped(location)).map(issue => issue.location)).toEqual([location]);
+      expect(validateGuideTechnicalUrls(guide([{ [field]: value }]), scoped(`${base}[1]`))).toEqual([]);
+    });
+  }
+  it('checks secondary collection and element shape without demanding a name or nonempty collection', () => {
+    expect(validateGuideTechnicalUrls(guide({}), scoped(base))[0].location).toBe(base);
+    expect(validateGuideTechnicalUrls(guide([null]), scoped(base))[0].location).toBe(`${base}[0]`);
+    expect(validateGuideTechnicalUrls(guide([]), scoped(base))).toEqual([]);
+    expect(validateGuideTechnicalUrls(guide([{}]), scoped(base))).toEqual([]);
+  });
+  it('reuses existing language and image checks recursively without inspecting unrelated metadata', () => {
+    const data = guide([{ nombre: 'según nuestra investigación', foto: 'cld:', fotos: [''] }]);
+    expect(validatePublishedInternalLanguage(data, scoped(base)).map(issue => issue.location)).toEqual([`${base}[0].nombre`]);
+    expect(validateGuideImageReferences(data, scoped(base)).map(issue => issue.location)).toEqual([`${base}[0].foto`, `${base}[0].fotos[0]`]);
+    expect(validatePublishedInternalLanguage(data, scoped(`${base}[1]`))).toEqual([]);
+    expect(validateGuideTechnicalUrls({ metadata: { puntosPracticos: [null] } }, { scope: 'guide' })).toEqual([]);
+  });
+});
+
 describe('validateSpanishMunicipalGuideRules', () => {
   it('returns structure issues before image issues', () => {
     const guide = guideWithCard('Dónde comer en Rota', { foto: 'image' });

@@ -1,7 +1,9 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { AnalyticsService } from '../shared/analytics.service';
 import { provideRouter, Router, UrlTree } from '@angular/router';
 
-import { TravelNode } from '../data/travel-data';
+import { TRAVEL_TREE, TravelNode } from '../data/travel-data';
+import { GUIDE_REGISTRY } from '../components/guide-viewer/guide-viewer.component';
 import { HeaderComponent } from './header.component';
 
 describe('HeaderComponent', () => {
@@ -47,6 +49,31 @@ describe('HeaderComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  it('measures a completed search without recording keystrokes or search text', fakeAsync(() => {
+    const measure = spyOn(TestBed.inject(AnalyticsService), 'action');
+    component.onSearchInput({ target: { value: 'chi' } } as unknown as Event);
+    tick(300);
+    component.onSearchInput({ target: { value: 'chipiona' } } as unknown as Event);
+    tick(799);
+    expect(measure).not.toHaveBeenCalled();
+    tick(1);
+    expect(measure).toHaveBeenCalledOnceWith('search', { results: 'some' });
+    component.closeMenu();
+    expect(measure).toHaveBeenCalledTimes(1);
+  }));
+
+  it('flushes a pending search when choosing a result and cancels empty queries', fakeAsync(() => {
+    const measure = spyOn(TestBed.inject(AnalyticsService), 'action');
+    component.onSearchInput({ target: { value: 'missing destination' } } as unknown as Event);
+    component.closeMenu();
+    tick(1000);
+    expect(measure).toHaveBeenCalledOnceWith('search', { results: 'none' });
+    component.onSearchInput({ target: { value: 'chi' } } as unknown as Event);
+    component.onSearchInput({ target: { value: '' } } as unknown as Event);
+    tick(1000);
+    expect(measure).toHaveBeenCalledTimes(1);
+  }));
+
   it('finds nested destinations without accents and preserves their inherited flag', () => {
     component.searchQuery = 'cadiz';
 
@@ -87,5 +114,66 @@ describe('HeaderComponent', () => {
     expect(component.menuOpen).toBeFalse();
     expect(component.languageMenuOpen).toBeFalse();
     expect(component.searchQuery).toBe('');
+  });
+
+  it('suggests the published Jerez guide from the real navigation tree', () => {
+    fixture.componentRef.setInput('treeData', TRAVEL_TREE);
+    component.searchQuery = 'Jerez';
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('a.search-result') as HTMLAnchorElement;
+    expect(component.searchResults.map(result => result.path)).toEqual([
+      'europa/espana/andalucia/cadiz/jerez-de-la-frontera'
+    ]);
+    expect(link.getAttribute('href')).toBe(
+      '/guia/europa/espana/andalucia/cadiz/jerez-de-la-frontera'
+    );
+    expect(link.tabIndex).toBe(0);
+  });
+
+  it('suggests Lebrija from the navigation tree and links to its guide', () => {
+    fixture.componentRef.setInput('treeData', TRAVEL_TREE);
+    component.searchQuery = 'Lebrija';
+    fixture.detectChanges();
+
+    const link = fixture.nativeElement.querySelector('a.search-result') as HTMLAnchorElement;
+    expect(component.searchResults.map(result => result.path)).toEqual([
+      'europa/espana/andalucia/sevilla/lebrija'
+    ]);
+    expect(link.getAttribute('href')).toBe('/guia/europa/espana/andalucia/sevilla/lebrija');
+  });
+
+  for (const query of ['Nueva York']) {
+    it(`shows no suggestions for ${query}, which has no published guide`, () => {
+      fixture.componentRef.setInput('treeData', TRAVEL_TREE);
+      component.searchQuery = query;
+      fixture.detectChanges();
+
+      expect(component.searchResults).toEqual([]);
+      expect(fixture.nativeElement.querySelector('a.search-result')).toBeNull();
+      expect(fixture.nativeElement.querySelector('.search-empty')?.textContent)
+        .toContain(component.text.searchEmpty);
+    });
+  }
+
+  it('indexes exactly the published paths and keeps planned destinations in the menu', () => {
+    const originalTree = JSON.stringify(TRAVEL_TREE);
+    fixture.componentRef.setInput('treeData', TRAVEL_TREE);
+    fixture.detectChanges();
+
+    expect([...new Set(component.allDestinations.map(result => result.path))].sort())
+      .toEqual(Object.keys(GUIDE_REGISTRY).sort());
+    const plannedLink = fixture.nativeElement.querySelector(
+      '.main-menu a[href="/guia/america/norteamerica/usa/new-york"]'
+    ) as HTMLAnchorElement;
+    expect(plannedLink?.textContent).toContain('Nueva York');
+    expect(plannedLink?.tabIndex).toBe(0);
+    expect(JSON.stringify(TRAVEL_TREE)).toBe(originalTree);
+
+    const toggle = fixture.nativeElement.querySelector('.menu-toggle') as HTMLButtonElement;
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.main-menu.open')).not.toBeNull();
   });
 });

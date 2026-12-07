@@ -86,8 +86,8 @@ const reorder = (s, steps, indices) => {
   const parentRef = refAt(s, ...steps), refs = children(s, parentRef);
   return { type: 'REORDER_ELEMENTS', parentRef, order: indices.map(i => refs[i]) };
 };
-function parseCandidate(text, exportName = 'FIXTURE_GUIDE') {
-  const source = ts.createSourceFile('candidate.ts', text, ts.ScriptTarget.ES2022, true);
+function parseCandidate(text, exportName = 'FIXTURE_GUIDE', sourcePath = 'src/app/guides/fixture.guide.ts') {
+  const source = ts.createSourceFile(sourcePath, text, ts.ScriptTarget.ES2022, true);
   assert.equal(source.parseDiagnostics.length, 0);
   return readStaticGuideRoot(inspectGuideExport(source, exportName).root, source);
 }
@@ -506,21 +506,27 @@ synthetic('captured source is immutable and candidate performs no re-read', ctx 
   // Re-checking the actual source before a future write belongs to Phase 4, never masked as idempotency.
 });
 
+test('secondary scalar edits preserve type wrappers, siblings and exact surrounding bytes', () => fixture(({ snapshot: s, source }) => {
+  const result = build(s, update(s, ['puntosPracticos', 0, 'tipoReserva'], 'entradas'));
+  assert.equal(result.candidateText, source.replace("'visita' as const satisfies TipoReserva", "'entradas' as const satisfies TipoReserva"));
+  assert.equal(candidateNode(result, 'puntosPracticos', 1, 'telefono').value, 'sibling');
+}, { source: "import type { TipoReserva } from '../shared/practical-info';\n" + guideSource("puntosPracticos: [{ nombre: 'Sala', telefono: 'old', tipoReserva: 'visita' as const satisfies TipoReserva }, { nombre: 'Sala', telefono: 'sibling' }]") }));
+
 const realIdentities = listFactoryGuideSourceIdentities({ repoRoot: projectRoot });
-assert.equal(realIdentities.length, 17);
+assert.equal(realIdentities.length, 18);
 const realBefore = new Map(realIdentities.map(identity => [identity.sourcePath, readFileSync(path.join(projectRoot, identity.sourcePath))]));
 const realSnapshots = new Map();
 for (const identity of realIdentities) test(`real read-only/in-memory compatibility: ${identity.guidePath}`, () => {
   const s = buildGuideSnapshot({ repoRoot: projectRoot, sourceIdentity: identity }); realSnapshots.set(identity.guidePath, s);
   const r = build(s, update(s, ['descripcion'], nodeAt(s.root, 'descripcion').value + '\nFixture in memory.'));
-  assert.equal(nodeAt(parseCandidate(r.candidateText, identity.exportName), 'descripcion').value.endsWith('Fixture in memory.'), true);
+  assert.equal(nodeAt(parseCandidate(r.candidateText, identity.exportName, identity.sourcePath), 'descripcion').value.endsWith('Fixture in memory.'), true);
   assert.deepEqual(readFileSync(path.join(projectRoot, identity.sourcePath)), realBefore.get(identity.sourcePath));
 });
 const jerezIdentity = realIdentities.find(i => i.guidePath.endsWith('/jerez-de-la-frontera'));
 const jerez = () => realSnapshots.get(jerezIdentity.guidePath) ?? buildGuideSnapshot({ repoRoot: projectRoot, sourceIdentity: jerezIdentity });
 function realCandidate(s, request) {
   const result = build(s, request); assert.deepEqual(readFileSync(path.join(projectRoot, s.sourceIdentity.sourcePath)), realBefore.get(s.sourceIdentity.sourcePath));
-  return parseCandidate(result.candidateText, s.sourceIdentity.exportName);
+  return parseCandidate(result.candidateText, s.sourceIdentity.exportName, s.sourceIdentity.sourcePath);
 }
 function sectionIndex(s, title) { return nodeAt(s.root, 'secciones').elements.findIndex(e => nodeAt(e, 'titulo').value === title); }
 test('real Jerez UPDATE visit property', () => {
@@ -580,7 +586,7 @@ test('real international REORDER zone raw fragments', () => {
   const root = realCandidate(s, reorder(s, steps, array.elements.map((_, i) => array.elements.length - i - 1)));
   assert.deepEqual(nodeAt(root, ...steps).elements.map(e => e.fingerprint), array.elements.map(e => e.fingerprint).reverse());
 });
-test('all 17 real sources and catalog remain byte-identical', () => {
+test('all 18 real sources and catalog remain byte-identical', () => {
   for (const [file, bytes] of realBefore) assert.deepEqual(readFileSync(path.join(projectRoot, file)), bytes);
   assert.equal(readFileSync(path.join(projectRoot, catalogPath), 'utf8'), catalogText);
 });
