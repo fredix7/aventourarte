@@ -620,6 +620,29 @@ Las [pruebas focalizadas](../../../scripts/factory-fix/semantic-review.cases.mjs
 
 Limitaciones: no se comprueba por código si la justificación es convincente, el contexto es suficiente o un hecho sigue vigente. La coincidencia literal de una cita demuestra presencia, no veracidad o experiencia personal. Las recomendaciones siguen siendo texto externo no confiable aunque el sobre sea válido. No se automatizan investigación, correcciones, revisión de todo el destino, persistencia incremental (177) ni handoffs (178). Los targets v1 son nodos del snapshot de una guía; los mensajes de componentes y dependencias compartidas necesitan contexto material explícito y no reciben una identidad de target propia en este contrato. No se declara cobertura semántica automática de esas superficies.
 
+### Calibración semántica y contraste factual — Paso 176C
+
+Aplicación de los [niveles de QA](#niveles-de-gravedad-active) al juicio semántico, aprobada en 176C. ERROR exige un incumplimiento claro y material de una regla ACTIVE, con la incertidumbre baja y ausencia de cuestión factual abierta que ya requiere el contrato v1. WARNING corresponde a deficiencias de calidad, redundancias, desviaciones menores o dudas que requieren valoración. Una preferencia estilística aislada es INFO, no incumplimiento. Justificar la gravedad por la función y el impacto del pasaje; ni su extensión ni un calificativo aislado bastan. Esta calibración no rebaja los errores del Auditor determinista ni cambia sus reglas.
+
+La ausencia de evidencia en un paquete no demuestra falsedad ni ausencia de evidencia en Factory. Separar el juicio editorial de la posibilidad de confirmar un hecho: explicar que una temporada, fecha histórica o diferencia de canales está bien expresada aunque su vigencia factual no quede acreditada. `uncertainty` describe el límite de la valoración; no estima la probabilidad de que el dato sea falso. No crear un hallazgo por defecto para cada dato sin fuente adjunta ni imponer una cuota de hallazgos.
+
+Antes de pedir investigación, delimitar afirmación, entidad/sede, modalidad, periodo y efecto sobre la decisión del viajero. Distinguir una contradicción material de un dato cambiante, de contexto insuficiente y de una duda de escaso impacto. Reutilizar primero contexto local omitido y evidencia disponible según [RES-007](../rules/investigacion.md#active--taxonomía-temporal-y-reutilización-de-evidencias), comprobando su alcance y límites; una afirmación de la propia guía o una URL no sustituyen soporte factual. Si sigue faltando contexto material, declarar la limitación sin resolverla mediante suposiciones.
+
+Agrupar las preguntas que comparten afirmación, entidad o contraste; conservar IDs y cobertura originales sin convertir varios hallazgos en varias investigaciones o correcciones obligatorias. Pedir contraste nuevo solo ante una contradicción relevante sin resolver o necesidad material de confirmar condiciones aplicables al viaje o publicación. Sin fecha o modalidad relevante no exigir todos los eventos MIX, gratuidades desconocidas, variantes posibles de una receta o una medición exhaustiva de colas. No inventar alcohol, comisiones, cierres ni condiciones para justificar la consulta. Una duda de escaso impacto puede quedar documentada sin investigación inmediata; no equivale a certificar el dato ni a aprobar la guía.
+
+Ejemplos de calibración del piloto, de alcance específico; no son guías canónicas ni nuevas reglas editoriales:
+
+| Caso | Valoración posterior | Motivo y límite |
+| --- | --- | --- |
+| ROMA-002 · EDIT-014 | WARNING, frente al ERROR original. | Redundancia del encuadre y profundidad desproporcionada para una parada breve. Integrar aportaciones conservando identificación y localización; sin cuota de extensión. Comparable a los WARNING MAL-01/02, no a una falsedad histórica. |
+| CADIZ-02 · EDIT-008 | WARNING, frente al ERROR original. | Desviación gráfica 🍽️/🧭 sin impacto funcional acreditado; nombre y orden del bloque correctos. Se conserva el marcador canónico, sin aprobar un emoji alternativo ni elevar la diferencia a ERROR automático. No duplica un ERROR determinista existente. |
+| MAL-03 y ROMA-001 · EDIT-009 | Se mantiene ERROR. | Acumulación documentada de promoción vacía y pasajes sin función informativa concreta. No se sancionan el entusiasmo, una voz cercana o una palabra aislada. |
+| CPH-01 y MAL-05 · RES-007 | Se mantiene WARNING factual condicionado. | Préstamo anunciado y temporadas bien diferenciados; sin caducidad editorial ni falsedad demostradas. Revisar evidencia previa antes de solicitar contraste nuevo. |
+
+Procedencia: piloto 176B sobre HEAD `c573a040e584254ab4e75a840543b8645b3eb9c7`, respuestas originales v1 identificadas por los IDs de hallazgo; manifiesto de 176B-R SHA-256 `61c0e1305540d3f275b413a3e6e1a56d0b1fc2c075b906a748836140842a3060`. Valoración posterior autorizada en 176C; respuestas, severidades originales y expectativas intactas. Los extractos EX-002/EX-003 siguen sin cambios; estos ejemplos calibran QA, no acreditan de nuevo sus fuentes ni experiencia personal.
+
+Registrar la valoración posterior separada de `SemanticReviewReply`, vinculada al paquete, snapshot, hallazgo y hash originales. No sobrescribir ni reenviar como respuesta del evaluador el resultado calibrado. El contrato v1 conserva sus estados, schema y controles: una aceptación estructural no decide la gravedad material, confirma hechos ni autoriza correcciones. El cierre de la capacidad semántica no cierra los hallazgos ni aprueba las guías; las dudas factuales y las correcciones requieren su alcance y autorización correspondientes.
+
 ## Hechos observados — No normativos
 
 El repositorio dispone de una auditoría editorial y tests parciales. La auditoría no comprueba todos los aspectos anteriores y sus resultados no constituyen por sí solos una aprobación editorial.
