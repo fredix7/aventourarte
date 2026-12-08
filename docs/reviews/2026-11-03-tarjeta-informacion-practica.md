@@ -36,10 +36,25 @@ La galería del Alcázar sigue teniendo sus dos fotos reales y las dos portadas 
 - Paquete con el orden aprobado: `main-6IHEI4YO.js`.
 - SHA-256: `f20f724652a5b98cd48661f1c06c17ff84b028b540f5e81a0a9225cae051f84a`.
 - Las 16 entradas directas apuntan al mismo paquete y existe el fallback 404.
-- Pruebas de funcionalidad previas al ajuste final de orden: `tmp/practical-order-tests.log` (159/159).
-- Compilación del orden aprobado: `tmp/practical-approved-order-build.log`.
-- Revisión completa anterior: `tmp/practical-info-review/checks.json` y `tmp/practical-order-browser.log`. Comprobación del orden aprobado, horarios antes de precios, enlaces y conservación de fotos: `tmp/practical-approved-order-browser.log`.
+- Pruebas de funcionalidad previas al ajuste final de orden: [179H-e9a41ead64be](#evidencias-portables-179i) (159/159).
+- Compilación del orden aprobado: [179H-499a1d3c7ff2](#evidencias-portables-179i).
+- Revisión completa anterior: [179H-0f73dd8beaa6](#evidencias-portables-179i) y [179H-7916ade2e5ba](#evidencias-portables-179i). Comprobación del orden aprobado, horarios antes de precios, enlaces y conservación de fotos: [179H-d8c3e22c5f45](#evidencias-portables-179i).
 - La guía de Jerez conserva el mismo SHA-256 indicado arriba tras reordenar.
-- Capturas del orden aprobado: `tmp/practical-approved-order/jerez-practica-movil.png`, `tmp/practical-approved-order/jerez-practica-desplegada-movil.png` y `tmp/practical-approved-order/jerez-practica-telefonos-movil.png`.
+- Capturas del orden aprobado: [179H-e6a7b29efad5](#evidencias-portables-179i), [179H-210a75b1622d](#evidencias-portables-179i) y [179H-11914886f6f9](#evidencias-portables-179i).
 
 No se ha creado commit, realizado push ni desplegado esta ampliación.
+
+## Evidencias portables 179I
+
+Extractos mínimos de resultados históricos; no constituyen una ejecución nueva ni acreditan la vigencia actual del producto o de sus fuentes. Véanse la [procedencia y el ancla del archivo](2026-11-03-jerez-ava-58-prepublicacion.md#procedencia-del-archivo-179h).
+
+| ID estable | Extracto y alcance | SHA-256 del original |
+| --- | --- | --- |
+| `179H-e9a41ead64be` | Extracto: «Executed 159 of 159 SUCCESS». Corresponde a la fase previa al ajuste final de orden. | `f2812cbe390291c83b2f921855181ccc51cc3dec2e9e7a490545f0b28c32329d` |
+| `179H-499a1d3c7ff2` | Extractos: compilación completada; paquete inicial 3,98 MB. No acredita publicación. | `deadd871f5851d379f81bbe6b78158b5a4a2c24558de59431ca639355b9ae93d` |
+| `179H-0f73dd8beaa6` | 16 rutas y cero errores JavaScript; sin desbordamiento a 320/390/768/1440; combinedWebBooking y phoneReservationDeduplicated verdaderos; galería con cuatro entradas. | `23c48404bf28692c78ac7e52442f39fb57d2f62196e4f517100a84a40ef1a50f` |
+| `179H-7916ade2e5ba` | Registro anterior de navegador: runtimeErrors vacío y comprobaciones de las 16 rutas. No confundirlo con la comprobación focalizada del orden final. | `657e489adbb7aeeb8882779bb25d9683c9f27768955f4fcc457f53d779863459` |
+| `179H-d8c3e22c5f45` | Extractos: hoursBeforePrices=true y alcazarPhotosPreserved=true; orden aprobado registrado desde cabecera y dirección hasta teléfonos y web. | `58926bded05b9245c716fcaa3be37fdd809e43195a6c1ff23b4971e00d1c41dc` |
+| `179H-e6a7b29efad5` | Captura histórica documentada del orden aprobado en móvil. | `79e292a9387247e94a4874a61f99c4e96a916b7e72795d737ed93fa5806a44df` |
+| `179H-210a75b1622d` | Captura histórica documentada con información práctica desplegada. | `8a109d19d2f8f1f11769d271480c318a6d465d338d7382680d2cb84743e06f00` |
+| `179H-11914886f6f9` | Captura histórica documentada de teléfonos dentro de la tarjeta práctica. | `cb785444c1f5130e29bf0ff8c2f0add07f0a1fa35595268c616e306969e7f938` |

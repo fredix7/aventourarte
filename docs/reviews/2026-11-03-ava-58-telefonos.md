@@ -27,16 +27,30 @@ Los datos ausentes no muestran tarjeta. Las entradas incompletas, fechas, enlace
 
 ## Evidencias locales
 
-- `tmp/ava-58-tests.log`: suite completa.
-- `tmp/ava-58-review/checks.json`: medidas y comprobaciones en navegador.
-- `tmp/ava-58-review/jerez-telefonos-movil.png`: tarjeta real con tres números.
-- `tmp/ava-58-review/jerez-telefono-unico-movil.png`: tarjeta real con un número.
-- `tmp/ava-58-review/jerez-telefonos-escritorio.png`: tarjeta en escritorio.
-- `tmp/ava-58-inventory.cjs`: comprobación de todos los campos actuales.
-- `tmp/ava-58-allergen-baseline.cjs`: comparación del caso de alérgenos independiente de la UI telefónica.
+- [179H-19cbeb5d4c03](#evidencias-portables-179i): intento previo con un fallo; el cierre conjunto 150/150 se conserva en [prepublicación](2026-11-03-jerez-ava-58-prepublicacion.md#evidencias-portables-179i).
+- [179H-9d5ea737b85f](#evidencias-portables-179i): medidas y comprobaciones en navegador.
+- [179H-a33273ea75ab](#evidencias-portables-179i): tarjeta real con tres números.
+- [179H-ee5522822e85](#evidencias-portables-179i): tarjeta real con un número.
+- [179H-0dd30b5b3324](#evidencias-portables-179i): tarjeta en escritorio.
+- [179H-e9093b9b6658](#evidencias-portables-179i): comprobación de todos los campos actuales.
+- [179H-4ef2a207495f](#evidencias-portables-179i): comparación del caso de alérgenos independiente de la UI telefónica.
 
 ## Pendiente de entrega
 
 Publicar y comprobar la versión pública antes de marcar AVA-58 como Finalizadas. La revisión técnica conjunta está superada; se detalla en [Jerez y AVA-58 · Prepublicación](2026-11-03-jerez-ava-58-prepublicacion.md). No se ha creado commit, realizado push ni publicado durante esta tarea. Los cambios editoriales de Jerez y el comportamiento de alérgenos se conservan, con la corrección del enlace institucional de Palacio Pemartín y limpieza de dos espacios finales.
 
 AVA-58 figura en Notion como **En revisión**. El registro técnico detallado permanece en este informe local.
+
+## Evidencias portables 179I
+
+Extractos mínimos de resultados históricos; no constituyen una ejecución nueva ni acreditan la vigencia actual del producto o de sus fuentes. Véanse la [procedencia y el ancla del archivo](2026-11-03-jerez-ava-58-prepublicacion.md#procedencia-del-archivo-179h).
+
+| ID estable | Extracto y alcance | SHA-256 del original |
+| --- | --- | --- |
+| `179H-19cbeb5d4c03` | Intento previo: 147 pruebas, un fallo en recetas variables de alérgenos. El cierre posterior 150/150 está en la evidencia 179H-8a1fa007c0b8 de prepublicación. | `bd5cf5d1cd76e3af2cbe4ea186b31efad06f9beeec51502c1725ec2d72ae57c3` |
+| `179H-9d5ea737b85f` | Snapshot anterior: 16 rutas, cero errores JavaScript y anchos 320/390/768/1440 sin desbordamiento. Su galería tiene dos entradas; no se atribuyen a este snapshot las cuatro entradas de la revisión posterior. | `d5ff48dc8db09a3f56245b2cee7cf000a611cd037f2d100df79c7e1616bccf26` |
+| `179H-a33273ea75ab` | Captura histórica documentada de la tarjeta con tres números; no es una nueva revisión visual. | `4f83001f068fc556eceb297afcf2ed41dc4a494885ad424f9139a4e7e4882176` |
+| `179H-ee5522822e85` | Captura histórica documentada de la tarjeta con un número. | `d0be946b0f2f36e427e5530ce96cb22776f677aa9ca8ec96ec581b698b4a4e76` |
+| `179H-0dd30b5b3324` | Captura histórica documentada de la tarjeta en escritorio. | `900da221606125ced7fae0cbd23781f155fc5b7c807a93f3c0f3fa2061293d5b` |
+| `179H-e9093b9b6658` | Procedimiento histórico del inventario telefónico; conservado para reproducción, no ejecutado en 179I. | `13836383a2aa4707bfb58cb8cd66c2f3f0577434adc7d4bee9ad4967b374554b` |
+| `179H-4ef2a207495f` | Procedimiento histórico de comparación de alérgenos; no representa una nueva ejecución ni una regla vigente adicional. | `031f7d1f1ef7f2ab6f77a0a98368405624ecf063317ec1d595b4c28a041023b4` |
