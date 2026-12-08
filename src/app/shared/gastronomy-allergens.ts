@@ -15,35 +15,6 @@ export type AllergenId =
   | 'moluscos';
 
 
-export type AllergenMatch =
-  | 'contiene'
-  | 'posible'
-  | 'no-identificado-en-receta'
-  | 'sin-datos'
-  | 'sin-filtro';
-
-export function classifySelectedAllergens(
-  profile: DishAllergenProfile | null,
-  selectedAllergens: Iterable<AllergenId>
-): AllergenMatch {
-  const selected = new Set(selectedAllergens);
-
-  if (!selected.size) return 'sin-filtro';
-  if (!profile) return 'sin-datos';
-
-  if (profile.contains.some(id => selected.has(id))) {
-    return 'contiene';
-  }
-
-  if ((profile.possible ?? []).some(id => selected.has(id))) {
-    return 'posible';
-  }
-
-  return profile.status === 'complete'
-    ? 'no-identificado-en-receta'
-    : 'sin-datos';
-}
-
 export interface AllergenDefinition {
   id: AllergenId;
   label: string;

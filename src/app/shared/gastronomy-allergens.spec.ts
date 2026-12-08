@@ -4,8 +4,7 @@ import {
   dishAllergenProfile,
   resolveDishAllergenProfile,
   profileAvoidsSelectedAllergens,
-  profileHasSelectedAllergen,
-  classifySelectedAllergens
+  profileHasSelectedAllergen
 } from './gastronomy-allergens';
 
 describe('gastronomy allergens', () => {
@@ -54,10 +53,12 @@ describe('gastronomy allergens', () => {
     expect(tortillitas?.contains).toContain('gluten');
     const cadizFish = dishAllergenProfile('PESCAÍTO FRITO', 'europa/espana/andalucia/cadiz/cadiz');
     const sanFernandoFish = dishAllergenProfile('Pescaíto frito', 'europa/espana/andalucia/cadiz/san-fernando');
-    expect(classifySelectedAllergens(cadizFish, ['pescado'])).toBe('posible');
-    expect(classifySelectedAllergens(cadizFish, ['gluten'])).toBe('contiene');
-    expect(classifySelectedAllergens(sanFernandoFish, ['pescado'])).toBe('contiene');
-    expect(classifySelectedAllergens(sanFernandoFish, ['gluten'])).toBe('posible');
+    expect(cadizFish?.possible).toContain('pescado');
+    expect(cadizFish?.contains).not.toContain('pescado');
+    expect(cadizFish?.contains).toContain('gluten');
+    expect(sanFernandoFish?.contains).toContain('pescado');
+    expect(sanFernandoFish?.possible).toContain('gluten');
+    expect(sanFernandoFish?.contains).not.toContain('gluten');
     expect(
       dishAllergenProfile(
         'Papas aliñás',
@@ -74,28 +75,43 @@ describe('gastronomy allergens', () => {
       return resolveDishAllergenProfile(card!.dish, path);
     };
     const fish = profileFor('Pescaíto Frito');
-    expect(classifySelectedAllergens(fish, ['pescado'])).toBe('contiene');
-    expect(classifySelectedAllergens(fish, ['gluten'])).toBe('posible');
-    expect(classifySelectedAllergens(fish, ['crustaceos'])).toBe('sin-datos');
-    expect(classifySelectedAllergens(profileFor('Ortiguillas fritas'), ['gluten'])).toBe('posible');
+    expect(fish?.contains).toContain('pescado');
+    expect(fish?.possible).toContain('gluten');
+    expect(fish?.contains).not.toContain('gluten');
+    expect(fish?.status).toBe('variable');
+    expect(fish?.contains).not.toContain('crustaceos');
+    expect(fish?.possible ?? []).not.toContain('crustaceos');
+    const ortiguillas = profileFor('Ortiguillas fritas');
+    expect(ortiguillas?.possible).toContain('gluten');
+    expect(ortiguillas?.contains).not.toContain('gluten');
   });
 
   it('keeps the approved Cádiz recipe labels when resolving its current cards', () => {
     const path = 'europa/espana/andalucia/cadiz/cadiz';
     const scenarios = [
-      ['Caballa con babetas o fideos con caballa', 'huevo', 'posible'],
-      ['Chicharrones especiales de Cádiz', 'gluten', 'no-identificado-en-receta'],
-      ['Panizas y huevos de fraile', 'sulfitos', 'posible'],
-      ['Erizos de mar y ostiones del Carnaval', 'moluscos', 'posible'],
-      ['Corrusquillos de Cádiz', 'huevo', 'contiene'],
-      ['Corrusquillos de Cádiz', 'cacahuetes', 'posible'],
-      ['Pan de Cádiz o turrón de Cádiz', 'sulfitos', 'posible']
+      ['Caballa con babetas o fideos con caballa', 'huevo', 'possible'],
+      ['Chicharrones especiales de Cádiz', 'gluten', 'absent'],
+      ['Panizas y huevos de fraile', 'sulfitos', 'possible'],
+      ['Erizos de mar y ostiones del Carnaval', 'moluscos', 'possible'],
+      ['Corrusquillos de Cádiz', 'huevo', 'contains'],
+      ['Corrusquillos de Cádiz', 'cacahuetes', 'possible'],
+      ['Pan de Cádiz o turrón de Cádiz', 'sulfitos', 'possible']
     ] as const;
-    for (const [name, allergen, label] of scenarios) {
+    for (const [name, allergen, field] of scenarios) {
       const card = gastronomyCards.find(card => card.guidePath === path && card.dish.nombre === name);
       expect(card).withContext(name).toBeDefined();
       const profile = resolveDishAllergenProfile(card!.dish, path);
-      expect(classifySelectedAllergens(profile, [allergen])).withContext(name).toBe(label);
+      expect(profile).withContext(name).not.toBeNull();
+      if (field === 'absent') {
+        expect(profile?.status).withContext(name).toBe('complete');
+        expect(profile?.contains).withContext(name).not.toContain(allergen);
+        expect(profile?.possible ?? []).withContext(name).not.toContain(allergen);
+      } else {
+        expect(profile?.[field] ?? []).withContext(name).toContain(allergen);
+        if (field === 'possible') {
+          expect(profile?.contains).withContext(name).not.toContain(allergen);
+        }
+      }
     }
   });
 
@@ -144,7 +160,6 @@ describe('gastronomy allergens', () => {
     expect(profile).toEqual({
       status: 'variable', contains: ['gluten', 'huevo', 'leche'], possible: ['soja']
     });
-    expect(classifySelectedAllergens(profile, ['soja'])).toBe('posible');
     expect(profileAvoidsSelectedAllergens(profile, ['pescado'])).toBeFalse();
     expect(JSON.stringify(base)).toBe(original);
   });
@@ -156,19 +171,6 @@ describe('gastronomy allergens', () => {
     });
 
     expect(profile).toEqual({ status: 'variable', contains: [], possible: ['leche'] });
-    expect(classifySelectedAllergens(profile, ['gluten'])).toBe('sin-datos');
-  });
-
-  it('distinguishes confirmed and possible allergens from missing data and no selection', () => {
-    const variable = { status: 'variable' as const, contains: ['gluten'] as const, possible: ['huevo'] as const };
-    const profile = { ...variable, contains: [...variable.contains], possible: [...variable.possible] };
-    expect(classifySelectedAllergens(profile, [])).toBe('sin-filtro');
-    expect(classifySelectedAllergens(null, ['huevo'])).toBe('sin-datos');
-    expect(classifySelectedAllergens(profile, ['gluten', 'huevo'])).toBe('contiene');
-    expect(classifySelectedAllergens(profile, ['huevo'])).toBe('posible');
-    expect(classifySelectedAllergens(profile, ['leche'])).toBe('sin-datos');
-    expect(classifySelectedAllergens({ ...profile, status: 'complete' }, ['leche']))
-      .toBe('no-identificado-en-receta');
   });
 
   it('does not highlight variable profiles or recipes with possible matches', () => {

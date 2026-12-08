@@ -499,7 +499,7 @@ export const RIO_DE_JANEIRO_GUIDE = {
           nombre: 'Brigadeiro',
           descripcion:
             'Dulce típico brasileño hecho a base de leche condensada, cacao, mantequilla y cubierto con chocolate granulado. En la Confiteria Colombo tienes que degustar “el mejor brigadeiro de Río” como parte de tu paseo culinario.',
-          foto: 'assets/rio/rio-brigadeiro.jpg',
+          foto: 'assets/america/sudamerica/brasil/rio/rio-brigadeiro.jpg',
           precio: 'Precio local de un dulce, asequible'
         },
         {
