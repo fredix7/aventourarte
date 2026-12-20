@@ -17,7 +17,8 @@ describe('LanguageService', () => {
     expect(service.currentLanguage()).toBe('es');
   });
 
-  it('updates both the language signal and the document language', () => {
+  it('updates the controls without mislabelling Spanish guides as translated', () => {
+    document.documentElement.lang = 'es-ES';
     const supportedLanguages: AppLanguage[] = ['es', 'en', 'fr', 'pt'];
 
     for (const language of supportedLanguages) {
@@ -26,7 +27,7 @@ describe('LanguageService', () => {
       expect(service.currentLanguage()).withContext(`signal for ${language}`).toBe(language);
       expect(document.documentElement.lang)
         .withContext(`document language for ${language}`)
-        .toBe(language);
+        .toBe('es-ES');
     }
   });
 });

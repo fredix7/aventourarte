@@ -10,6 +10,8 @@ export interface PhoneContactGroup {
   entries: PhoneContactEntry[];
 }
 
+const dualChannel = /^(?:tel[eé]fono(?:\s+y\s+|\s*\/\s*)whatsapp|whatsapp(?:\s+y\s+|\s*\/\s*)tel[eé]fono)$/iu;
+
 // Separators inside notes, such as «(Cultura: ext. 592)», belong to the contact.
 function contactSegments(value: string): string[] {
   const segments: string[] = [];
@@ -19,6 +21,10 @@ function contactSegments(value: string): string[] {
     const character = value[index];
     if (character === '(') depth++;
     if (character === ')') depth = Math.max(0, depth - 1);
+    if (depth === 0 && character === '/') {
+      const colon = value.indexOf(':', index);
+      if (colon !== -1 && dualChannel.test(value.slice(start, colon).trim())) continue;
+    }
     const separatesLabel = character === '.' && /^\.\s+(?=[^:\n\d]+:)/u.test(value.slice(index));
     if (depth === 0 && (/[\/;,\n\r]/u.test(character) || separatesLabel)) {
       segments.push(value.slice(start, index));
@@ -85,7 +91,23 @@ export function parsePhoneContact(value: unknown): PhoneContactGroup[] {
       groups.push(group);
     }
     // Only the explicitly labelled segment inherits its label, not subsequent numbers.
-    if (content) group.entries.push(phoneEntry(content, label));
+    if (!content) continue;
+    const entry = phoneEntry(content, label);
+    // Expand only this validated international number, never its neighbours.
+    const dualLabel = dualChannel.test(label);
+    const dualNote = entry.note.startsWith('(') && entry.note.endsWith(')') &&
+      dualChannel.test(entry.note.slice(1, -1).trim());
+    const both = dualLabel ? !entry.note || dualNote : dualNote && !/whatsapp/iu.test(label);
+    if (!both || !entry.href?.startsWith('tel:+')) {
+      group.entries.push(entry);
+      continue;
+    }
+    // Channel names describe the actions, not the person or place being contacted.
+    if (dualLabel) group.label = '';
+    group.entries.push(
+      { ...entry, note: '' },
+      { ...entry, note: '', channel: 'whatsapp', href: 'https://wa.me/' + entry.href.slice('tel:+'.length) }
+    );
   }
   return groups;
 }

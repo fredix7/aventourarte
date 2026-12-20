@@ -46,3 +46,17 @@ html, body {
   --ava-cream: #fffaf2;
   --ava-nav-gradient: linear-gradient(110deg, #0d233a, #144060);
 }
+
+/* Contenido inicial de GitHub Pages mientras arranca Angular o si falta JavaScript. */
+app-root > .guide-summary {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+  color: var(--ava-navy);
+  background: white;
+  font: 1.1rem/1.6 system-ui, sans-serif;
+
+  h1 { line-height: 1.2; }
+  a { color: var(--ava-petrol); }
+  li { margin-block: .5rem; }
+}

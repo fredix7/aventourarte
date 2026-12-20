@@ -73,6 +73,19 @@ describe('PhoneContactComponent', () => {
     });
   }
 
+  it('renders separate accessible call and WhatsApp actions for the same Cartuja number', () => {
+    fixture.componentRef.setInput('name', 'Cartuja de Santa María de la Defensión');
+    fixture.componentRef.setInput('value', '+34 672 534 826 (teléfono y WhatsApp)');
+    fixture.detectChanges();
+    const links = [...element.querySelectorAll<HTMLAnchorElement>('a')];
+    expect(links.map(a => a.getAttribute('href'))).toEqual(['tel:+34672534826', 'https://wa.me/34672534826']);
+    expect(links[0].getAttribute('aria-label')).toBe('Llamar a Cartuja de Santa María de la Defensión al +34 672 534 826');
+    expect(links[1].getAttribute('aria-label')).toBe('Enviar WhatsApp a Cartuja de Santa María de la Defensión al +34 672 534 826');
+    expect(links[0].textContent).toContain('Llamar');
+    expect(links[1].textContent).toContain('Enviar WhatsApp');
+    expect(links.every(link => link.tabIndex === 0)).toBeTrue();
+  });
+
   it('renders individual WhatsApp notes with a messaging action and preserves text escaping', () => {
     fixture.componentRef.setInput('value', 'Reservas: +34 615 433 192 (WhatsApp)');
     fixture.detectChanges();

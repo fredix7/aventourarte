@@ -109,7 +109,31 @@ describe('Phone contact parsing', () => {
     ]) expect(links(value)).withContext(value).toEqual([]);
   });
 
-  it('corrects all five published cards and their four distinct WhatsApp numbers without editing them', () => {
+  it('offers both channels only for the number explicitly marked for calls and WhatsApp', () => {
+    for (const value of [
+      '+34 672 534 826 (teléfono y WhatsApp)',
+      'Reservas: 0034 672-534-826 (TELEFONO / WhatsApp)',
+      'WhatsApp y teléfono: +34 672 534 826',
+      'Teléfono y WhatsApp: +34 672 534 826 (teléfono y WhatsApp)',
+      'Teléfono / WhatsApp: +34 672 534 826'
+    ]) {
+      expect(links(value + ' / +34 956 123 456')).withContext(value).toEqual([
+        'tel:+34672534826', 'https://wa.me/34672534826', 'tel:+34956123456'
+      ]);
+    }
+    expect(parsePhoneContact('Teléfono y WhatsApp: +34 672 534 826')[0].label).toBe('');
+    expect(parsePhoneContact('Reservas: +34 672 534 826 (teléfono y WhatsApp)')[0].label).toBe('Reservas');
+  });
+
+  it('does not make a messaging link for local, malformed or contradictory dual contacts', () => {
+    expect(links('672 534 826 (teléfono y WhatsApp)')).toEqual(['tel:672534826']);
+    expect(links('+00 672 534 826 (teléfono y WhatsApp)')).toEqual([]);
+    expect(links('Sin WhatsApp: +34 672 534 826 (teléfono y WhatsApp)')).toEqual(['tel:+34672534826']);
+    expect(links('Teléfono y WhatsApp: +34 672 534 826 (no WhatsApp)')).toEqual(['tel:+34672534826']);
+    expect(links('+34 672 534 826 (teléfono y WhatsApp no disponible)')).toEqual(['tel:+34672534826']);
+  });
+
+  it('keeps the existing WhatsApp links and adds both channels for the Cartuja', () => {
     const cards = [CORIA_GUIDE, JEREZ_GUIDE].flatMap(guide => guide.secciones
       .flatMap<PracticalInfoItem>(section => section.lugares ?? []))
       .filter(item => /whatsapp/iu.test(item.telefono ?? ''));
@@ -119,11 +143,13 @@ describe('Phone contact parsing', () => {
       ['Iglesia de San Mateo', 'https://wa.me/34615433192'],
       ['Iglesia de San Juan de los Caballeros', 'https://wa.me/34682924639'],
       ['Iglesia de San Marcos', 'https://wa.me/34615433192'],
-      ['Basílica de Nuestra Señora del Carmen Coronada', 'https://wa.me/34658079690']
+      ['Basílica de Nuestra Señora del Carmen Coronada', 'https://wa.me/34658079690'],
+      ['Cartuja de Santa María de la Defensión', 'https://wa.me/34672534826']
     ];
     expect(cards.map(item => [item.nombre, entries(item.telefono).find(entry => entry.channel === 'whatsapp')?.href]))
       .toEqual(expected);
-    expect(new Set(expected.map(([, href]) => href)).size).toBe(4);
+    expect(new Set(expected.map(([, href]) => href)).size).toBe(5);
+    expect(links(cards[5].telefono)).toEqual(['tel:+34672534826', 'https://wa.me/34672534826']);
     expect(entries(cards[4].telefono).at(-1)?.href).toBe('tel:+34609434303');
     expect(JSON.stringify(cards)).toBe(before);
   });

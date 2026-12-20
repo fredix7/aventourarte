@@ -1,4 +1,5 @@
 import { GUIDE_REGISTRY } from '../components/guide-viewer/guide-viewer.component';
+import { assessGastronomyMatch } from './gastronomy-matches';
 import {
   GASTRONOMY_ALLERGENS,
   dishAllergenProfile,
@@ -65,6 +66,32 @@ describe('gastronomy allergens', () => {
         'europa/espana/andalucia/cadiz/san-fernando'
       )?.possible
     ).not.toContain('huevo');
+  });
+
+  it('distinguishes the vegetarian recipes in Jerez from allergen safety across pastry shops', () => {
+    const path = 'europa/espana/andalucia/cadiz/jerez-de-la-frontera';
+    const vegetarian = { diet: 'vegetariano', avoidAlcohol: false, avoidPork: false } as const;
+    for (const [name, ingredients, variants] of [
+      ['Tocino de cielo', ['huevo'], ['leche', 'gluten', 'sulfitos', 'soja', 'frutos-cascara', 'cacahuetes']],
+      ['Carmelas de Jerez (Carmelitas)', ['gluten', 'leche', 'huevo'], ['soja', 'frutos-cascara']]
+    ] as const) {
+      const card = gastronomyCards.find(c => c.guidePath === path && c.dish.nombre === name);
+      expect(card).withContext(name).toBeDefined();
+      const food = card!.dish.perfilAlimentario;
+      const allergens = resolveDishAllergenProfile(card!.dish, path);
+      expect(allergens?.status).withContext(name).toBe('variable');
+      expect(allergens?.contains).toEqual([...ingredients]);
+      expect(allergens?.possible).toEqual([...variants]);
+      expect(assessGastronomyMatch(food, allergens, vegetarian, []).state).toBe('compatible');
+      expect(assessGastronomyMatch(food, allergens, { ...vegetarian, diet: 'vegano' }, []).state)
+        .toBe('incompatible');
+      expect(assessGastronomyMatch(food, allergens, vegetarian, ['huevo']).state).toBe('incompatible');
+      expect(assessGastronomyMatch(food, allergens, vegetarian, [variants[0]]).state).toBe('incompatible');
+      expect(assessGastronomyMatch(food, allergens, vegetarian, ['sesamo']).state).toBe('unknown');
+      expect(profileAvoidsSelectedAllergens(allergens, ['sesamo'])).toBeFalse();
+      expect(assessGastronomyMatch(food, allergens, { ...vegetarian, avoidAlcohol: true }, []).state)
+        .toBe(name === 'Tocino de cielo' ? 'unknown' : 'compatible');
+    }
   });
 
   it('keeps Sanlúcar allergen labels unchanged by the Cádiz recipe revision', () => {

@@ -47,6 +47,14 @@ npm run deploy:pages
 
 `build:pages` compiles with the `/aventourarte/` base path, creates an entry document for every route in `GUIDE_REGISTRY`, and adds the GitHub Pages SPA fallback. `deploy:pages` performs that build and publishes the generated browser directory.
 
+Each published route needs an entry in `src/app/shared/guide-seo.ts`. Choose a specific
+`cld:` photo already in that guide, describe it and write a distinct title and summary.
+The Pages build reads the registered guide's literal name and introduction, adds links
+from the home page and writes the same metadata Angular uses during navigation.
+The initial HTML works without JavaScript. The full interactive guide needs JavaScript.
+The 404 fallback is marked `noindex`. If the public address changes, update `publicBase`
+and the build base path together. Verify the generated files before deploying.
+
 ### Editorial audit
 
 Append `?editorial=1` to a guide URL to show its audit panel without changing the public view. For example:

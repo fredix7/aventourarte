@@ -4,16 +4,9 @@ import {
 } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { AnalyticsService } from '../../shared/analytics.service';
+import { guideShareUrl } from '../../shared/guide-url';
 
-export function guideShareUrl(path: string, baseUri: string): string {
-  if (!/^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(path)) return '';
-  try {
-    const url = new URL(`guia/${path}/`, baseUri);
-    return /^https?:$/.test(url.protocol) ? url.href : '';
-  } catch {
-    return '';
-  }
-}
+export { guideShareUrl } from '../../shared/guide-url';
 
 @Component({
   selector: 'app-guide-share',

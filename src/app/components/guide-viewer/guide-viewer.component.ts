@@ -1,6 +1,7 @@
 import { Component, HostListener, OnDestroy, inject } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
-import { CommonModule } from '@angular/common';
+import { CommonModule, DOCUMENT } from '@angular/common';
+import { pageSeo, updatePageSeo } from '../../shared/guide-seo';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { TRAVEL_TREE, TravelNode } from '../../data/travel-data';
 import { MatExpansionModule } from '@angular/material/expansion';
@@ -146,6 +147,7 @@ export class GuideViewerComponent implements OnDestroy {
   private pointerMoved = false;
 
   private readonly guides = GUIDE_REGISTRY;
+  private readonly document = inject(DOCUMENT);
   private routerEventsSubscription?: Subscription;
 
   constructor(private route: ActivatedRoute, private router: Router, private img: ImageService) {}
@@ -783,6 +785,8 @@ export class GuideViewerComponent implements OnDestroy {
     const publishedGuide = Object.hasOwn(this.guides, placePath) ? this.guides[placePath] : null;
     this.pageNotFound = Boolean(this.route.snapshot.data?.['notFound']) ||
       Boolean(placePath && !publishedGuide && !this.isRegisteredDestination(placePath));
+    const unavailable = this.pageNotFound ? 'missing' : placePath && !publishedGuide ? 'planned' : undefined;
+    updatePageSeo(this.document, pageSeo(publishedGuide ? placePath : null, unavailable));
     this.analytics.visit(publishedGuide ? placePath : '', this.editorialMode);
 
     if (publishedGuide) {

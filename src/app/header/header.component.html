@@ -1,4 +1,4 @@
-<header class="app-header">
+<header class="app-header" [attr.lang]="languageService.currentLanguage() === 'es' ? 'es-ES' : languageService.currentLanguage()">
   <div class="logo-container" [attr.inert]="compact && menuOpen ? '' : null">
     <a routerLink="/" aria-label="Ir al inicio de AvenTourArte">
       <img src="assets/logo.png" alt="AvenTourArte logo" class="logo-img" />
