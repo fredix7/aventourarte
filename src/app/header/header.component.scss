@@ -75,7 +75,6 @@
     color: #fffaf2;
     font: inherit;
     padding: 0 0.85rem;
-    outline: none;
   }
 
   .destination-search input::placeholder {
@@ -121,7 +120,6 @@
   .search-result:hover,
   .search-result:focus-visible {
     background: rgba(255, 255, 255, 0.12);
-    outline: none;
   }
 
   .result-flag,

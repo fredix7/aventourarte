@@ -38,14 +38,20 @@ This will compile your project and store the build artifacts in the `dist/` dire
 
 ### GitHub Pages
 
-Use the project scripts so every published guide can also be opened or refreshed through its direct URL:
+Run `npm ci` first. The following commands are alternatives. Choose one for the job.
 
-```bash
-npm run build:pages
-npm run deploy:pages
-```
+| Command | Result |
+| --- | --- |
+| `npm run build:pages` | Build and validate the static site in `dist/aventourarte/browser`. |
+| `npm run smoke:pages` | Test navigation in Chrome on an existing local Pages build. |
+| `npm run visual:pages` | Check responsive layout and image proportions on a local Pages build. Open `test-results/pages-visual/index.html` for screenshots. |
+| `npm run verify:pages` | Run CI checks, including Angular, receiver tests, the Pages build, browser journeys and visual checks. |
+| `npm run rehearse:pages` | Run the full checks in a fresh output directory and preview the publisher with `--dry-run`. |
+| `npm run deploy:pages` | **Publish manually** after all checks pass in the same run. |
 
-`build:pages` compiles with the `/aventourarte/` base path, creates an entry document for every route in `GUIDE_REGISTRY`, and adds the GitHub Pages SPA fallback. `deploy:pages` performs that build and publishes the generated browser directory.
+The build uses `/aventourarte/` and creates a document for each route in `GUIDE_REGISTRY`.
+A release checks its output before handing that same directory to the publisher once.
+See [maintenance](docs/maintenance.md) for the scope of validation and failure handling.
 
 Each published route needs an entry in `src/app/shared/guide-seo.ts`. Choose a specific
 `cld:` photo already in that guide, describe it and write a distinct title and summary.

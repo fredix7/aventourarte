@@ -34,14 +34,18 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Pruebas de Angular
+      - name: Pruebas y compilación verificada de Pages (sin publicar)
         env:
           CHROME_BIN: /usr/bin/google-chrome
-        run: npm test -- --watch=false --browsers=ChromeHeadless --no-progress
-      - name: Pruebas del receptor sin escrituras reales
-        run: npm run test:reports
-      - name: Compilación publicable (no despliega)
-        run: npm run build:pages
+        run: npm run verify:pages
+      - name: Capturas de la revisión visual
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pages-visual
+          path: test-results/pages-visual/
+          if-no-files-found: ignore
+          retention-days: 7
 
   production:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

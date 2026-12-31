@@ -45,6 +45,16 @@ describe('HeaderComponent', () => {
     fixture.detectChanges();
   });
 
+  it('keeps focus on a search result when Angular refreshes the list before Enter', () => {
+    component.searchQuery = 'Chipiona';
+    fixture.detectChanges();
+    const result = fixture.nativeElement.querySelector('a.search-result') as HTMLAnchorElement;
+    result.focus();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('a.search-result')).toBe(result);
+    expect(document.activeElement).toBe(result);
+  });
+
   it('should create', () => {
     expect(component).toBeTruthy();
   });

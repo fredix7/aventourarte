@@ -3,7 +3,7 @@ import path from 'node:path';
 import ts from 'typescript';
 import { pageSeo, previews, publicBase } from '../out-tsc/pages/app/shared/guide-seo.js';
 
-const outputDirectory = path.resolve('dist/aventourarte/browser');
+const outputDirectory = path.resolve(process.env.AVA_PAGES_BROWSER ?? 'dist/aventourarte/browser');
 const registryPath = path.resolve('src/app/components/guide-viewer/guide-viewer.component.ts');
 const readSource = async file => ts.createSourceFile(file, await readFile(file, 'utf8'), ts.ScriptTarget.Latest);
 
