@@ -165,6 +165,11 @@ export class HeaderComponent implements OnInit, OnDestroy {
     return { es: 'Cerrar', en: 'Close', fr: 'Fermer', pt: 'Fechar' }[this.languageService.currentLanguage()];
   }
 
+  trackSearchResult(_: number, result: DestinationSearchResult): string {
+    // Conserva el foco entre renderizados y distingue destinos que comparten guía.
+    return `${result.path}|${result.name}`;
+  }
+
   get searchResults(): DestinationSearchResult[] {
     const query = this.normalize(this.searchQuery);
     if (!query) {

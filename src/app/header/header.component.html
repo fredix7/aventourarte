@@ -35,7 +35,7 @@
       <div class="search-results" *ngIf="hasSearchQuery">
         <a
           class="search-result"
-          *ngFor="let result of searchResults"
+          *ngFor="let result of searchResults; trackBy: trackSearchResult"
           [routerLink]="'/guia/' + result.path"
           (click)="closeMenu()"
         >

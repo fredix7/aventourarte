@@ -57,9 +57,15 @@ describe('gastronomy allergens', () => {
     expect(cadizFish?.possible).toContain('pescado');
     expect(cadizFish?.contains).not.toContain('pescado');
     expect(cadizFish?.contains).toContain('gluten');
-    expect(sanFernandoFish?.contains).toContain('pescado');
-    expect(sanFernandoFish?.possible).toContain('gluten');
-    expect(sanFernandoFish?.contains).not.toContain('gluten');
+    expect(sanFernandoFish?.status).toBe('variable');
+    expect(sanFernandoFish?.contains).toEqual(['gluten']);
+
+    expect(sanFernandoFish?.possible).toContain('pescado');
+    expect(sanFernandoFish?.possible).toContain('moluscos');
+    expect(sanFernandoFish?.possible).toContain('crustaceos');
+    expect(sanFernandoFish?.possible).toContain('sulfitos');
+
+    expect(sanFernandoFish?.possible).not.toContain('gluten');
     expect(
       dishAllergenProfile(
         'Papas aliñás',
