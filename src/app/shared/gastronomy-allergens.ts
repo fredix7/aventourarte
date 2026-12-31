@@ -113,7 +113,7 @@ const DISH_ALLERGEN_PROFILES: Record<string, DishAllergenProfile> = Object.fromE
     ['Cachitos', variable(['gluten'], ['leche', 'soja', 'mostaza', 'sulfitos'])],
     ['Helado de moscatel con pasas', variable(['leche'], ['sulfitos', 'huevo'])],
 
-    // Jerez
+    // Jerez de la Frontera
     ['Riñones al Jerez', variable([], ['sulfitos', 'gluten'])],
     ['Cola de toro al Jerez', variable([], ['gluten', 'sulfitos', 'apio', 'leche'])],
     ['Berza jerezana', variable([], ['gluten', 'apio', 'soja', 'leche', 'sulfitos'])],
@@ -123,7 +123,6 @@ const DISH_ALLERGEN_PROFILES: Record<string, DishAllergenProfile> = Object.fromE
     ['Alcauciles a la jerezana', variable([], ['sulfitos', 'gluten', 'huevo'])],
     ['Tagarninas esparragás', variable(['gluten'], ['huevo', 'sulfitos', 'frutos-cascara'])],
     ['Aneto jerezano', variable(['gluten', 'huevo', 'leche'], ['sulfitos', 'apio', 'soja'])],
-    // Recetas tradicionales. Los preparados comerciales y los rellenos varían por obrador.
     ['Tocino de cielo', variable(['huevo'], ['leche', 'gluten', 'sulfitos', 'soja', 'frutos-cascara', 'cacahuetes'])],
     ['Carmelas de Jerez (Carmelitas)', variable(['gluten', 'leche', 'huevo'], ['soja', 'frutos-cascara'])],
     ['Pocitos de Jerez', variable(['gluten', 'huevo'], ['leche', 'sulfitos'])],
@@ -152,20 +151,25 @@ const DISH_ALLERGEN_PROFILES: Record<string, DishAllergenProfile> = Object.fromE
     ['Tintilla de Rota', variable([], ['sulfitos', 'huevo', 'leche'])],
 
     // San Fernando
-    ['Camarón de la Bahía', complete(['crustaceos'])],
-    ['Cañaílla', complete(['moluscos'])],
-    ['Bienmesabe (Cazón en adobo)', complete(['pescado'], ['gluten', 'sulfitos'])],
-    ['Bocas de La Isla y mariscos de caños y esteros', complete(['crustaceos', 'moluscos'])],
+    ['Camarón de la Bahía', complete(['crustaceos'], ['sulfitos'])],
+    ['Cañaílla', complete(['moluscos'], ['sulfitos'])],
+    ['Bienmesabe (Cazón en adobo)', complete(['gluten', 'pescado'], ['sulfitos'])],
+    ['Bocas de La Isla', complete(['crustaceos'], ['sulfitos'])],
+    ['Ostiones de estero', complete(['moluscos'])],
     ['Pescados de estero', variable(['pescado'], ['gluten', 'sulfitos'])],
     ['Sal marina virgen y flor de sal de San Fernando', complete()],
-    ['Papas con chocos', complete(['moluscos'], ['sulfitos', 'gluten'])],
-    ['Papas guisadas con anguila en amarillo', variable(['pescado'], ['gluten', 'sulfitos'])],
-    ['Caballa isleña: con tomate y fideos, en adobo y asada con piriñaca', variable(['pescado'], ['gluten', 'sulfitos'])],
-    ['Coquinas a la marinera', complete(['moluscos'], ['gluten', 'sulfitos'])],
-    ['Churros', variable(['gluten'], ['huevo', 'leche'])],
-    ['Roscos de Semana Santa', variable(['gluten', 'huevo'], ['leche'])],
+    ['Papas con chocos', complete(['moluscos'], ['sulfitos'])],
+    ['Habichuelas con chocos', complete(['moluscos'], ['sulfitos'])],
+    ['Caballas con tomate y fideos', complete(['gluten', 'pescado'], ['huevo', 'sulfitos'])],
+    ['Caballas en adobo', complete(['gluten', 'pescado'], ['sulfitos'])],
+    ['Caballas asadas con piriñaca', complete(['pescado'], ['sulfitos'])],
+    ['Coquinas a la marinera', complete(['moluscos', 'gluten'], ['sulfitos'])],
+    ['Arroz con ostiones', complete(['moluscos'], ['crustaceos', 'sulfitos'])],
+    ['Churros', complete(['gluten'])],
+    ['Roscos de Semana Santa', complete(['gluten', 'huevo', 'leche'])],
+    ['Tortas de Nochebuena', complete(['gluten'], ['huevo', 'sulfitos'])],
     
-    // Sanlúcar
+    // Sanlúcar de Barrameda
     ['Langostino de Sanlúcar', complete(['crustaceos'])],
     ['Tortillitas de Camarones', complete(['gluten', 'crustaceos'])],
     ['Papas Aliñás', variable([], ['sulfitos', 'pescado'])],
@@ -192,7 +196,7 @@ const DISH_ALLERGEN_PROFILES: Record<string, DishAllergenProfile> = Object.fromE
     ['Trebujito', complete([], ['sulfitos'])],
     ['Mistela', complete([], ['sulfitos'])],
 
-    // Vejer
+    // Vejer de la Frontera
     ['Lomo en manteca', complete([], ['gluten'])],
     ['Almuerzo campero', complete([], ['sulfitos', 'gluten'])],
     ['Berza vejeriega', variable([], ['gluten'])],
@@ -324,10 +328,12 @@ const GUIDE_DISH_ALLERGEN_OVERRIDES: Record<string, DishAllergenProfile> = {
     complete(['gluten', 'huevo'], ['cacahuetes', 'frutos-cascara']),
   [guideDishKey('europa/espana/andalucia/cadiz/cadiz', 'Pan de Cádiz o turrón de Cádiz')]:
     complete(['huevo', 'frutos-cascara'], ['sulfitos']),
+  [guideDishKey('europa/espana/andalucia/cadiz/san-fernando', 'Tortillitas de camarones')]:
+    complete(['gluten', 'crustaceos'], ['sulfitos']),
   [guideDishKey('europa/espana/andalucia/cadiz/san-fernando', 'Pescaíto frito')]:
-    variable(['pescado'], ['gluten', 'moluscos', 'sulfitos']),
-  [guideDishKey('europa/espana/andalucia/cadiz/san-fernando', 'Papas aliñás')]:
-    variable([], ['pescado', 'sulfitos'])
+    variable(['gluten'], ['pescado', 'moluscos', 'crustaceos', 'sulfitos']),
+  [guideDishKey('europa/espana/andalucia/cadiz/san-fernando', 'Panizas y huevos de fraile')]:
+    complete([], ['sulfitos']),
 };
 
 export function dishAllergenProfile(name: string, guidePath = ''): DishAllergenProfile | null {
